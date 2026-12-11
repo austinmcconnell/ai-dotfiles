@@ -182,15 +182,23 @@ it fetches from Anthropic; the setting keeps it on if that flag is withdrawn. It
 - `opus` is an alias, so the advisor follows whatever model Claude Code resolves it to.
 - Each call is a separate sub-inference that reads the whole conversation uncached, billed at the
   advisor's rates. Claude Code documents no control for advisor caching.
-- The advisor must rank at or above the main model. An Opus advisor breaks that rule for a Fable
-  main session; how Claude Code handles the mismatch is unverified.
+- The advisor must rank at or above the main model. On a Fable main session an Opus advisor is not
+  attached at all, so that session runs with no advisor and no advisor spend; `/advisor` and a
+  notification say so.
 - Subagents can call it too, including `doubt-reviewer`, whose `tools:` list does not exclude it
   (see Personas). That is accepted: a call is occasional and adds an Opus second opinion to an Opus
   review. Subagent transcript cost prices advisor passes at the advisor's own model. The
   main-session estimator leaves them out of its estimate and reports them on a separate `advisor:`
   line, priced from the session's transcript (see `etc/ai/usage/README.md`).
-- `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` or `/advisor off` turns it off. `~/.claude/settings.json` is
-  a symlink to this tracked file, so `/advisor` edits the repo.
+- `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` or `/advisor off` turns it off.
+
+**In-app saves edit the repo:** `~/.claude/settings.json` is a symlink to this tracked file, so any
+in-app save to user settings writes here. That covers `/effort` and `/model` when Enter saves the
+level as the default, `/advisor`, `/statusline`, and the `/config` rows (Auto-compact window among
+them). A save rewrites the whole file in Claude Code's own format, with 2-space indentation and
+reordered keys, so a one-value change shows as hundreds of changed lines. Check `git diff` after
+such a save: keep an intended change in the repo's 4-space format, or `git restore` the file. To
+change effort for one session only, press `s` in the `/effort` slider instead of Enter.
 
 ### Model Gates
 
