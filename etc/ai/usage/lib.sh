@@ -176,7 +176,7 @@ usage_subagent_task_rows() {
     jq -r '.tasks[]? | [
         .id,
         ((.description // null) | if type == "string" then gsub("[\n\r\u001f]"; " ") else . end),
-        .agentType, .model, null, .tokenCount,
+        .agentType, .model, (.effort // null), .tokenCount,
         .contextWindowSize, (if .startTime then (.startTime / 1000 | todate) else null end),
         .status
     ] | join("\u001f")' <<<"$1"
