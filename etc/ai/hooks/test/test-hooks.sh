@@ -250,6 +250,31 @@ for hook in block-env-files.sh block-sops-age-files.sh block-ssh-private-keys.sh
     check "jq missing" "$hook" 2 "$(read_call "/repo/README.md")" "$NO_JQ_BIN"
 done
 
+# Claude's PreSkillShellCommand payload for a command a skill injects: $1 is the shell tool, $2 the
+# command. PreToolUse never sees these commands. The cases use readers the permission deny list
+# does not name (xxd, base64), which only these hooks stop.
+skill_shell_call() {
+    jq --null-input --compact-output --arg tool "$1" --arg command "$2" \
+        '{hook_event_name: "PreSkillShellCommand", tool_name: $tool,
+        tool_input: {command: $command}, tool_use_id: "toolu_test", command_name: "demo",
+        command_source: "userSettings", invoked_by: "user"}'
+}
+
+check "skill dumps a dot-env file" block-env-files.sh 2 \
+    "$(skill_shell_call Bash "xxd config/$DOT_ENV")"
+check "skill reads a dot-env file in PowerShell" block-env-files.sh 2 \
+    "$(skill_shell_call PowerShell "Get-Content $DOT_ENV")"
+check "skill encodes the age key file" block-sops-age-files.sh 2 \
+    "$(skill_shell_call Bash "base64 ~/.config/sops/age/keys.txt")"
+check "skill dumps a private key" block-ssh-private-keys.sh 2 \
+    "$(skill_shell_call Bash "xxd ~/${SSH_KEY_DIR}ed25519")"
+check "skill runs bash -x" block-shell-trace-mode.sh 2 \
+    "$(skill_shell_call Bash "bash -""x script.sh")"
+for hook in block-env-files.sh block-sops-age-files.sh block-ssh-private-keys.sh \
+    block-shell-trace-mode.sh; do
+    check "skill runs git status" "$hook" 0 "$(skill_shell_call Bash "git status --short")"
+done
+
 hook=block-memory-secrets.sh
 check "payload that is not JSON" "$hook" 2 '{"tool_name": "mcp__engram__mem_save"'
 check "AWS key in a Claude save" "$hook" 2 "$(memory_call mcp__engram__mem_save "key $AWS_KEY")"

@@ -80,7 +80,7 @@ The deny list mirrors protections from kiro-cli and Cursor:
 
 ### Hooks
 
-Six global hook events configured in `settings.json` (all commands resolve via
+Seven global hook events configured in `settings.json` (all commands resolve via
 `${AI_DOTFILES_DIR:-$HOME/.ai-dotfiles}` to `etc/ai/hooks/`, the same shared scripts kiro-cli uses).
 The default matters for the Claude desktop app: GUI apps launched from Finder or the Dock do not
 read `.zshenv`, so a bare `$AI_DOTFILES_DIR` expands to nothing there and every hook fails:
@@ -116,6 +116,13 @@ read `.zshenv`, so a bare `$AI_DOTFILES_DIR` expands to nothing there and every 
   auto-compaction fires. Claude Code only: kiro has no local token data.
 - **`PreCompact`** and **`PostCompact`** (`matcher: "*"`) — both run `log-compaction-event.sh`,
   which records each compaction to the local ai-usage store. Purely observational.
+- **`PreSkillShellCommand`** (`matcher: "Bash|PowerShell"`) — runs the same four file and trace-mode
+  guards as `PreToolUse` on the shell commands a skill or command injects (`` !`cmd` `` or a
+  ```` ```! ```` block). Those commands skip `PreToolUse`. Permission deny rules still apply, but
+  they name only a few readers such as `cat`, so without this a skill could dump a dot-env file into
+  context with `xxd` or `base64`. A blocked command leaves the skill loaded and shows
+  `[not run: blocked by hook: <reason>]` in place of its output. Requires Claude Code 2.1.332 or
+  later; an older client warns about an unknown hook event at startup.
 - Claude has no MCP `aws`/`kubernetes` tools to audit, so there's no equivalent to kiro's
   `use_aws`/`@kubernetes` matchers.
 

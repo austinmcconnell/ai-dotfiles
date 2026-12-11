@@ -58,14 +58,21 @@ Run `scripts/validate-hook-wiring.sh` afterwards to check that the two tools agr
 
 ## Blocking hooks
 
-| Script                            | What it does                                                                                                                                              | How it is run                                                                           |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `block-env-files.sh`              | Denies any tool input that references a dot-env file, except Write and Edit on one allowlisted steering doc (see limits below).                           | Kiro: `preToolUse`, `*`, all 5 agents. Claude: `PreToolUse`, `*`.                       |
-| `block-sops-age-files.sh`         | Denies access to age private keys and `sops` decrypt commands.                                                                                            | Kiro: `preToolUse`, `*`, all 5 agents. Claude: `PreToolUse`, `*`.                       |
-| `block-ssh-private-keys.sh`       | Denies access to `.ssh/id_*` files other than `.pub`.                                                                                                     | Kiro: `preToolUse`, `*`, all 5 agents. Claude: `PreToolUse`, `*`.                       |
-| `block-shell-trace-mode.sh`       | Denies shell trace mode (`set -x`, `set -o xtrace`, `bash -x` and similar).                                                                               | Kiro: `preToolUse`, `*`, all 5 agents. Claude: `PreToolUse`, `*`.                       |
-| `block-memory-secrets.sh`         | Denies engram `mem_save`, `mem_update`, `mem_save_prompt`, `mem_session_summary` and `mem_capture_passive` calls whose strings match credential patterns. | Kiro: `preToolUse`, `@engram/*`, all 5 agents. Claude: `PreToolUse`, `mcp__engram__.*`. |
-| `block-persona-shell-commands.sh` | Denies per-persona shell command patterns (`docs`, `jira`, `datadog`, `ansible`), selected by `agent_type` in the payload. Other sessions pass through.   | Claude only: `PreToolUse`, `Bash`.                                                      |
+| Script                            | What it does                                                                                                                                              | How it is run                                                                                                 |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `block-env-files.sh`              | Denies any tool input that references a dot-env file, except Write and Edit on one allowlisted steering doc (see limits below).                           | Kiro: `preToolUse`, `*`, all 5 agents. Claude: `PreToolUse`, `*`; `PreSkillShellCommand`, `Bash\|PowerShell`. |
+| `block-sops-age-files.sh`         | Denies access to age private keys and `sops` decrypt commands.                                                                                            | Kiro: `preToolUse`, `*`, all 5 agents. Claude: `PreToolUse`, `*`; `PreSkillShellCommand`, `Bash\|PowerShell`. |
+| `block-ssh-private-keys.sh`       | Denies access to `.ssh/id_*` files other than `.pub`.                                                                                                     | Kiro: `preToolUse`, `*`, all 5 agents. Claude: `PreToolUse`, `*`; `PreSkillShellCommand`, `Bash\|PowerShell`. |
+| `block-shell-trace-mode.sh`       | Denies shell trace mode (`set -x`, `set -o xtrace`, `bash -x` and similar).                                                                               | Kiro: `preToolUse`, `*`, all 5 agents. Claude: `PreToolUse`, `*`; `PreSkillShellCommand`, `Bash\|PowerShell`. |
+| `block-memory-secrets.sh`         | Denies engram `mem_save`, `mem_update`, `mem_save_prompt`, `mem_session_summary` and `mem_capture_passive` calls whose strings match credential patterns. | Kiro: `preToolUse`, `@engram/*`, all 5 agents. Claude: `PreToolUse`, `mcp__engram__.*`.                       |
+| `block-persona-shell-commands.sh` | Denies per-persona shell command patterns (`docs`, `jira`, `datadog`, `ansible`), selected by `agent_type` in the payload. Other sessions pass through.   | Claude only: `PreToolUse`, `Bash`.                                                                            |
+
+Claude also runs the four file and trace guards on `PreSkillShellCommand`. That event fires for the
+shell commands a skill or command injects with `` !`cmd` `` or a ```` ```! ```` block, which never
+reach `PreToolUse`. Permission deny rules still apply to them, but they name only a few readers such
+as `cat`, so `xxd` on a dot-env file would pass. A block leaves the skill loaded and shows Claude
+`[not run: blocked by hook: <reason>]` in place of the output. The event needs Claude Code 2.1.332
+or later. Kiro has no equivalent.
 
 ### `block-env-files.sh` limits
 

@@ -106,7 +106,7 @@ kiro_agents_wiring() {
     for agent in "${KIRO_AGENTS[@]}"; do
         config="${KIRO_AGENTS_DIR}/${agent}.json"
         [[ -f "$config" ]] || continue
-        if jq -r '.hooks[]?.action.command' "$config" 2>/dev/null | grep -qF "/${script}"; then
+        if grep -qF "/${script}" <<<"$(jq -r '.hooks[]?.action.command' "$config" 2>/dev/null)"; then
             echo "$agent"
         fi
     done
@@ -118,7 +118,9 @@ expected_claude_wiring() {
     case "$1" in
     recall-memory.sh | check-engram-hygiene.sh | core-analyses-status.sh) echo "SessionStart startup|resume" ;;
     suggest-agent-fit.sh) echo "SessionStart startup" ;;
-    block-env-files.sh | block-sops-age-files.sh | block-ssh-private-keys.sh | block-shell-trace-mode.sh) echo "PreToolUse *" ;;
+    block-env-files.sh | block-sops-age-files.sh | block-ssh-private-keys.sh | block-shell-trace-mode.sh)
+        printf '%s\n' "PreToolUse *" "PreSkillShellCommand Bash|PowerShell"
+        ;;
     block-memory-secrets.sh | warn-memory-exfil.sh) echo "PreToolUse mcp__engram__.*" ;;
     block-persona-shell-commands.sh) echo "PreToolUse Bash" ;;
     ask-opus-subagents.sh) echo "PreToolUse Agent" ;;
