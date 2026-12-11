@@ -58,6 +58,7 @@ mkdir -p "$HOME/.cache/ai-dotfiles"
 #   ai-tools      — distributes skills + generates steering adapters to each agent
 #   kiro-cli      — installs the kiro-cli cask + agents/settings/MCP servers
 #   engram        — configures persistent memory (binary via brew); always runs
+#   otel-collector — pinned otelcol-contrib binary for subagent usage capture
 #   codex         — Codex CLI config
 #   cursor        — Cursor CLI config
 #   claude-code   — Claude Code cask + config
@@ -66,6 +67,7 @@ mkdir -p "$HOME/.cache/ai-dotfiles"
 . "$AI_DOTFILES_DIR/install/ai-tools.sh"
 install_agent kiro-cli
 . "$AI_DOTFILES_DIR/install/engram.sh"
+. "$AI_DOTFILES_DIR/install/otel-collector.sh"
 install_agent codex
 install_agent cursor
 install_agent claude-code
