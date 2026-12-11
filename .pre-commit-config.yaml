@@ -96,6 +96,12 @@ repos:
         entry: etc/ai/usage/test/test-subagent-cost.sh
         files: ^etc/ai/usage/(lib\.sh|pricing\.json|claude-subagent-statusline\.sh|backfill-subagent-cost\.sh|test/test-subagent-cost\.sh)$
         pass_filenames: false
+      - id: usage-otel-ingest-tests
+        name: OTel ingest tests
+        language: script
+        entry: etc/ai/usage/test/test-otel-ingest.sh
+        files: ^etc/ai/usage/(lib\.sh|schema\.sql|migrations/.*\.sql|otel-ingest\.sh|otel_ingest\.py|test/test-otel-ingest\.sh)$
+        pass_filenames: false
       - id: usage-estimate-session-cost-tests
         name: Session cost estimator tests
         language: script

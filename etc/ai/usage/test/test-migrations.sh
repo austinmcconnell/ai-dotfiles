@@ -90,7 +90,7 @@ printf -v after_next_prefix '%04d' "$((next + 1))"
 
 run_init new
 check "new DB is at the newest version" "$latest" "$(version new)"
-check "new DB has every table" 5 "$(db new "
+check "new DB has every table" 7 "$(db new "
     SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name != 'sqlite_sequence';")"
 before="$(schema_text new)"
 run_init new
@@ -110,8 +110,11 @@ untracked_db current "
         VALUES ('claude-code', 's1', '2026-11-01T00:00:00Z', '2026-11-01T00:00:00Z');"
 before="$(table_text current)"
 run_init current
+# The OTel shadow tables are new in 0005; the pre-existing tables must not change.
 check "untracked DB with the compaction columns keeps its tables" "$before" \
-    "$(table_text current)"
+    "$(db current "SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'otel_%' ORDER BY name;")"
+check "migration adds the OTel shadow tables" "otel_api_requests otel_subagent_completed" \
+    "$(db current "SELECT group_concat(name, ' ') FROM (SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'otel_%' ORDER BY name);")"
 check "untracked DB with the compaction columns gets the newest shape" "$(shape new)" \
     "$(shape current)"
 check "stamped DB is at the newest version" "$latest" "$(version current)"
