@@ -82,4 +82,14 @@ install_otelcol() {
     rm -rf "$tmp_dir"
 }
 
+validate_otelcol_config() {
+    local config="$AI_DOTFILES_DIR/etc/otel/collector.yaml"
+    mkdir -p "$HOME/.local/share/ai-usage/otel"
+    "$OTELCOL_BIN" validate --config "$config" >/dev/null
+    log_info "otelcol config valid: $config"
+}
+
 install_otelcol
+if [[ -x "$OTELCOL_BIN" ]]; then
+    validate_otelcol_config
+fi

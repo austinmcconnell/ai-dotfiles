@@ -1,0 +1,41 @@
+---
+# Local OpenTelemetry collector for Claude Code session telemetry. Receives OTLP
+# from the settings env block and writes JSON lines that the subagent usage
+# ingest reads. Run with: otelcol-contrib --config etc/otel/collector.yaml
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: localhost:4317
+
+processors:
+  attributes/drop-identity:
+    actions:
+      - key: user.email
+        action: delete
+      - key: user.id
+        action: delete
+      - key: user.account_uuid
+        action: delete
+      - key: user.account_id
+        action: delete
+      - key: organization.id
+        action: delete
+
+exporters:
+  file/logs:
+    path: ${env:HOME}/.local/share/ai-usage/otel/logs.jsonl
+  file/metrics:
+    path: ${env:HOME}/.local/share/ai-usage/otel/metrics.jsonl
+
+service:
+  pipelines:
+    logs:
+      receivers: [otlp]
+      processors: [attributes/drop-identity]
+      exporters: [file/logs]
+    metrics:
+      receivers: [otlp]
+      processors: [attributes/drop-identity]
+      exporters: [file/metrics]
