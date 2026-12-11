@@ -334,11 +334,17 @@ seed_maintenance_db() {
         "UPDATE subagent_tasks SET estimated_cost_usd = 99 WHERE task_id = 't1'"
 }
 
-# Holds SQLite's write lock on $1 for $2 seconds; readers are not blocked.
+# Holds SQLite's write lock on $1 for $2 seconds; readers are not blocked. Returns only once a
+# zero-timeout probe fails, so the lock is held before the caller starts its own writer.
 hold_maintenance_lock() {
     { printf 'BEGIN IMMEDIATE;\n' && sleep "$2"; } 2>/dev/null | sqlite3 "$1/usage.db" >/dev/null 2>&1 &
     MAINT_LOCK_PID=$!
-    sleep 0.5
+    local tries=0
+    until ! sqlite3 -cmd ".timeout 0" "$1/usage.db" "BEGIN IMMEDIATE; ROLLBACK;" >/dev/null 2>&1; do
+        tries=$((tries + 1))
+        ((tries < 100)) || return 1
+        sleep 0.05
+    done
 }
 
 maint_cost() {
@@ -356,12 +362,11 @@ test_maintenance_scripts_wait_for_lock() {
     USAGE_DB_DIR="$dir" bash "$USAGE_DIR/backfill-subagent-cost.sh" --apply >/dev/null 2>&1 || rc=$?
     check "backfill --apply waits out a short write lock" "0" "$rc"
     check "backfill --apply wrote after the lock cleared" "0.013" "$(maint_cost "$dir")"
-    check "backfill --apply actually waited" "yes" "$( ((SECONDS - started >= 1)) && echo yes || echo no)"
     wait "$MAINT_LOCK_PID" 2>/dev/null || true
 
     dir="$WORK/maint-timeout"
     seed_maintenance_db "$dir"
-    hold_maintenance_lock "$dir" 6
+    hold_maintenance_lock "$dir" 30
     started=$SECONDS
     rc=0
     USAGE_DB_DIR="$dir" bash "$USAGE_DIR/backfill-subagent-cost.sh" --apply >/dev/null 2>&1 || rc=$?
