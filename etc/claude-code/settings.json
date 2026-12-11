@@ -487,7 +487,16 @@
     "advisorModel": "opus",
     "env": {
         "CLAUDE_CODE_SUBAGENT_MODEL": "haiku",
-        "CLAUDE_CODE_SUBAGENT_EFFORT": "low"
+        "CLAUDE_CODE_SUBAGENT_EFFORT": "low",
+        "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+        "OTEL_METRICS_EXPORTER": "otlp",
+        "OTEL_LOGS_EXPORTER": "otlp",
+        "OTEL_EXPORTER_OTLP_PROTOCOL": "grpc",
+        "OTEL_EXPORTER_OTLP_ENDPOINT": "http://localhost:4317",
+        "DISABLE_TELEMETRY": "1",
+        "DISABLE_ERROR_REPORTING": "1",
+        "DISABLE_FEEDBACK_COMMAND": "1",
+        "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1"
     },
     "includeGitInstructions": false,
     "maxEffortLevel": "high",
@@ -514,6 +523,7 @@
             "autoCompactWindow": "auto"
         }
     },
+    "skipWebFetchPreflight": true,
     "statusLine": {
         "type": "command",
         "command": "${AI_DOTFILES_DIR:-$HOME/.ai-dotfiles}/etc/ai/usage/claude-statusline.sh"
