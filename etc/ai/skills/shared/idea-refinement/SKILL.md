@@ -168,6 +168,9 @@ thresholds.
   nearly done and `backlog.md` holds validated items ready to sequence. The trigger is pull (ready
   for more committed work), not backlog scarcity. Recommend promoting the top items into a commit
   plan.
+- **Sequence deadline-driven work by its prerequisites, not the deadline.** An item with an EOL or
+  expiry is ready once its prerequisites land; don't park it near the date, because the buffer
+  absorbs surprises and busy stretches.
 
 Surface this as a recommendation for the user to accept, not an automatic restructure.
 
