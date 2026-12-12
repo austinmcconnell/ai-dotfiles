@@ -280,6 +280,10 @@ adversarial prompt in that skill's Step 3; change one, change both.
 - `tools:` frontmatter is the closest Claude analog to kiro's `allowedTools` — it gates which tools
   are *available* to the persona at all, not just whether they auto-run without a prompt. The
   advisor is the exception: when it is on, a persona can call it whatever `tools:` lists
+- `Agent(doubt-reviewer)` in `tools:` lets `ansible` and `docs` start the doubt check themselves;
+  `jira` and `datadog` have no `Agent`. The type list restricts spawning only when the persona runs
+  as the main thread (`claude --agent <name>`); as a subagent the list is ignored and a bare `Agent`
+  would allow any type
 - `disallowedTools:` blocks specific tools within an otherwise-available category (e.g. jira's
   `mcp__jira__jira_delete`), mirroring kiro's MCP `disabledTools`. It does not block the advisor
   either: a subagent with `disallowedTools: advisor` still called it (checked on 2.1.311)
