@@ -18,6 +18,8 @@ agent can skip them by loading a different domain.
 ## Secrets
 
 - Never hardcode credentials or secrets
+- Never authenticate on the user's behalf with a stored secret (an admin password from a vault, for
+  example). Give the user the commands to run and interpret the output they paste back
 
 ## Disclosing Exposures
 
