@@ -10,8 +10,8 @@
 # COMPACT_RESERVE tokens below it (see etc/ai/usage/README.md), and the nudge
 # fires NUDGE_MARGIN tokens before that. The window comes from
 # CLAUDE_CODE_AUTO_COMPACT_WINDOW, else autoCompactWindow in the user
-# settings.json; with neither readable, FALLBACK_THRESHOLD applies. A per-model
-# modelSettings window is not read.
+# settings.json; with neither readable, FALLBACK_THRESHOLD applies (the 400K
+# `auto` window minus both). A per-model modelSettings window is not read.
 #
 # Self-resetting sentinel, not a one-time-ever nudge: below THRESHOLD, any
 # stale sentinel is cleared silently; at/above THRESHOLD, it nudges once per
@@ -30,7 +30,7 @@ source "$SCRIPT_DIR/../usage/lib.sh"
 
 COMPACT_RESERVE=35000
 NUDGE_MARGIN=15000
-FALLBACK_THRESHOLD=235000
+FALLBACK_THRESHOLD=350000
 
 # Prints a token count for "250k" / "250000" style values; prints nothing otherwise.
 parse_window() {
