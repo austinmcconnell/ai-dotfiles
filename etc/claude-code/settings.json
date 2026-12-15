@@ -229,7 +229,7 @@
             "mcp__jira__jira_patch",
             "mcp__jira__jira_put"
         ],
-        "defaultMode": "default"
+        "defaultMode": "auto"
     },
     "hooks": {
         "SessionStart": [
