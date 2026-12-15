@@ -146,12 +146,14 @@ session-total budget; `--max-budget-usd` is a per-invocation CLI flag only):
 - **Subagent effort** — `env.CLAUDE_CODE_SUBAGENT_EFFORT=low` sets the reasoning effort for
   delegated subagents, independent of the model they run on. Claude Code 2.1.316 or later reads it;
   the variable is absent from the 2.1.311 binary, where subagents run at `medium`.
-- **Early auto-compaction** — top-level `autoCompactWindow: 285000` caps the window that
-  auto-compaction measures against. Compaction fires about 35K tokens below that window, so this
-  value compacts near 250K. The reserve was measured at both 150K and 250K windows (on Haiku) and
-  did not scale with the window. Set the window to the desired trigger plus ~35K. No
-  `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` is set: it scales the window by a percentage and moves the
-  trigger unpredictably.
+- **Auto-compaction window** — no top-level `autoCompactWindow` is set, so each model uses `auto`,
+  the window Anthropic tunes per model. On models with a native 1M context window, `auto` is 400K
+  and compaction runs near 367K tokens. Each `modelSettings` entry also records
+  `autoCompactWindow: "auto"`, which Claude Code writes when you accept its 400K default; a
+  per-model value overrides a top-level `autoCompactWindow` in the same file. Compaction fires about
+  35K tokens below the window; that reserve was measured on Haiku at 150K and 250K windows and did
+  not scale with the window. No `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` is set: it scales the window by a
+  percentage and moves the trigger unpredictably.
 - **Agent model gate** — the `ask-opus-subagents.sh` hook on `Agent` (`PreToolUse`) prompts when a
   call sets a `model` containing `opus` or `fable`, so a per-call override to an expensive model
   does not silently outrank the Haiku floor. Its `ask` prompts for background launches and overrides

@@ -485,7 +485,6 @@
     "verbose": true,
     "cleanupPeriodDays": 90,
     "advisorModel": "opus",
-    "autoCompactWindow": 285000,
     "env": {
         "CLAUDE_CODE_SUBAGENT_MODEL": "haiku",
         "CLAUDE_CODE_SUBAGENT_EFFORT": "low"
@@ -495,19 +494,24 @@
     "model": "sonnet",
     "modelSettings": {
         "claude-sonnet-5": {
-            "effortLevel": "high"
+            "effortLevel": "high",
+            "autoCompactWindow": "auto"
         },
         "claude-sonnet-5-5": {
-            "effortLevel": "high"
+            "effortLevel": "high",
+            "autoCompactWindow": "auto"
         },
         "claude-opus-5": {
-            "effortLevel": "high"
+            "effortLevel": "high",
+            "autoCompactWindow": "auto"
         },
         "claude-opus-5-5": {
-            "effortLevel": "high"
+            "effortLevel": "high",
+            "autoCompactWindow": "auto"
         },
         "claude-haiku-5-5": {
-            "effortLevel": "high"
+            "effortLevel": "high",
+            "autoCompactWindow": "auto"
         }
     },
     "statusLine": {
