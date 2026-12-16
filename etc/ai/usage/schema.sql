@@ -104,7 +104,7 @@ CREATE TABLE IF NOT EXISTS cost_snapshots (
     output_tokens          INTEGER,         -- same call's output so far; may be partial when captured mid-stream; not cumulative
     cache_creation_tokens  INTEGER,         -- most recent turn only; not cumulative (source data has no running total)
     cache_read_tokens      INTEGER,         -- most recent turn only; not cumulative (source data has no running total)
-    context_used_percentage REAL,           -- relative to the model's native context ceiling, not autoCompactWindow
+    context_used_percentage REAL,           -- as Claude Code sends it: share of the auto-compact window (Claude Code 2.1.336+, auto-compact on), else of the model's context window
     occurred_at            TEXT NOT NULL,   -- ISO8601 UTC
     raw_json                TEXT            -- the statusline's raw stdin payload, as insurance against needing a column for every future field
 );
