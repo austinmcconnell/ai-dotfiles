@@ -35,6 +35,10 @@ Present blockers first. If there are no blockers, say so explicitly.
 - Before asking the reviewer a question, check whether the codebase answers it. If so, investigate
   (delegate a focused audit when broad) and reply with the finding. Reserve questions for genuine
   judgment calls or information only they hold.
+- When a requested change is made, confirm it and cite the commit SHA, for example "Done in <sha>.
+  <what changed>." Do not restate the reason the reviewer asked for the change. Questions and
+  pushback are not limited to this form.
+- Resolve a review thread only if you opened it. The thread's author resolves it.
 
 ## Output Format
 
