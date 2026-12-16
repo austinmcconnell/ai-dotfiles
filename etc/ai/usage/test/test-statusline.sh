@@ -1,9 +1,10 @@
 #!/bin/bash
 # Checks the status line text claude-statusline.sh prints, including the 7d
-# pace delta, its colors, and the monthly credits segment. Payloads carry no
-# session_id, so nothing is written to a DB; USAGE_DB_DIR points at a temp dir
-# regardless. Credits fixtures are written into that temp dir, never read from
-# the real ~/.claude.json, and CREDITS_NOW pins the clock.
+# pace delta, its colors, the monthly credits segment, and the context token
+# count. Payloads carry no session_id, so nothing is written to a DB;
+# USAGE_DB_DIR points at a temp dir regardless. Credits fixtures are written
+# into that temp dir, never read from the real ~/.claude.json, and CREDITS_NOW
+# pins the clock.
 
 set -euo pipefail
 
@@ -53,6 +54,17 @@ render() {
     } + (if $rate_limits == null then {} else {rate_limits: $rate_limits} end)' |
         USAGE_DB_DIR="$WORK" USAGE_CLAUDE_JSON="${CREDITS_FIXTURE:-$WORK/absent.json}" \
             USAGE_NOW_EPOCH="${CREDITS_NOW:-}" /bin/bash "$USAGE_DIR/claude-statusline.sh"
+}
+
+# $1 is the payload's context_window.total_input_tokens.
+tokens_render() {
+    jq --null-input --compact-output --argjson tokens "$1" '{
+        model: {display_name: "Opus 5.5"},
+        effort: {level: "medium"},
+        context_window: {used_percentage: 9, total_input_tokens: $tokens}
+    }' |
+        USAGE_DB_DIR="$WORK" USAGE_CLAUDE_JSON="$WORK/absent.json" \
+            /bin/bash "$USAGE_DIR/claude-statusline.sh"
 }
 
 # $1 is the extra_usage object, $2 the cache fetchedAtMs.
@@ -110,6 +122,17 @@ check "no resets_at, no delta" \
     "$(line '7d 15%')" "$(render '{"seven_day": {"used_percentage": 15}}')"
 check "no rate_limits falls back to cost" \
     "Opus 5.5 | \$0.00 | 9% ctx | effort:medium" "$(render null)"
+
+check "token count follows the context percentage" \
+    "Opus 5.5 | \$0.00 | 9% ctx (288K) | effort:medium" "$(tokens_render 287841)"
+check "token count rounds half a thousand up" \
+    "Opus 5.5 | \$0.00 | 9% ctx (288K) | effort:medium" "$(tokens_render 287500)"
+check "token count rounds below half a thousand down" \
+    "Opus 5.5 | \$0.00 | 9% ctx (287K) | effort:medium" "$(tokens_render 287499)"
+check "zero tokens shows no count" \
+    "Opus 5.5 | \$0.00 | 9% ctx | effort:medium" "$(tokens_render 0)"
+check "null tokens shows no count" \
+    "Opus 5.5 | \$0.00 | 9% ctx | effort:medium" "$(tokens_render null)"
 
 COST_ONLY="Opus 5.5 | \$0.00 | 9% ctx | effort:medium"
 CREDITS_SEGMENT="${GREEN}usage 27% (15d 12h) -21${RESET}"

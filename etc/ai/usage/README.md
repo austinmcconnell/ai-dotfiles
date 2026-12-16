@@ -93,7 +93,7 @@ Claude Code's hook payloads carry no token/cost data at all (confirmed via
 payload on stdin and write to the DB as a side effect:
 
 - `claude-statusline.sh` — the main session. Prints the visible status line text
-  (model/usage/context%/effort), upserts the `sessions` row, and appends a `cost_snapshots` row (see
+  (model/usage/context/effort), upserts the `sessions` row, and appends a `cost_snapshots` row (see
   "Cost trajectory" below). Usage is the 5h and 7d rate-limit percentages with time to reset on a
   claude.ai subscription, and session cost otherwise. On Enterprise, a usage segment
   (`usage 27% (15d 12h) -21`) follows the cost, from the usage cache in `~/.claude.json`. The 7d
@@ -101,6 +101,11 @@ payload on stdin and write to the DB as a side effect:
   across the fixed 7-day window, e.g. `7d 12% (6d 5h) +1`. The segment turns yellow at +10, red at
   +20, and green at -15 or lower (room to use more before the reset). `test/test-statusline.sh`
   covers the rendering.
+
+  The context segment, e.g. `72% ctx (288K)`, shows Claude Code's `used_percentage` and then the
+  context token count, rounded to the nearest thousand. The count is left out when the payload
+  reports no tokens or zero. Since Claude Code 2.1.336 the percentage is a share of the auto-compact
+  window when auto-compact is on, and of the model's context window otherwise.
 
   The Enterprise usage segment reads the `extra_usage` block of the usage cache in `~/.claude.json`
   (`CLAUDE_CONFIG_DIR` is honoured). That cache refreshes when `/usage` runs, not on every turn, so

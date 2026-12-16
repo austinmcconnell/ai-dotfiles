@@ -159,6 +159,12 @@ is_uint() {
     [[ "$1" =~ ^[0-9]+$ ]]
 }
 
+# Prints " (288K)", rounded to the nearest thousand, or nothing without a positive count.
+format_tokens() {
+    is_uint "$1" && (($1 > 0)) || return 0
+    printf ' (%dK)' $((($1 + 500) / 1000))
+}
+
 # Whitelisted fields only: ~/.claude.json also holds account identifiers, which must never print.
 read_credits_fields() {
     [[ -r "$CREDITS_CLAUDE_JSON" ]] || return 0
@@ -229,7 +235,8 @@ DISPLAY_CTX="${CTX_USED_PCT:-0}"
 DISPLAY_EFFORT=""
 [[ -n "$EFFORT" && "$EFFORT" != "null" ]] && DISPLAY_EFFORT=" | effort:$EFFORT"
 
-printf '%s | %s | %s%% ctx%s\n' "$DISPLAY_MODEL" "$DISPLAY_USAGE" "$DISPLAY_CTX" "$DISPLAY_EFFORT"
+printf '%s | %s | %s%% ctx%s%s\n' "$DISPLAY_MODEL" "$DISPLAY_USAGE" "$DISPLAY_CTX" \
+    "$(format_tokens "$INPUT_TOKENS")" "$DISPLAY_EFFORT"
 
 # Starts the boundary resolver for this session when a recent PostCompact row still lacks its
 # real_* figures. Runs after the render has printed, so a slow or failing step cannot affect it.
