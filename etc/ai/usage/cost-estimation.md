@@ -1,8 +1,8 @@
 # Cost estimation: method and validation
 
 How usage cost is estimated and why the estimator is shaped as it is: the data sources, the pricing
-rules, how the estimate was validated, and the standing decisions. The estimator itself is described
-in `README.md` in this directory.
+rules, how the estimate was validated, and the standing decisions. The session estimator script is
+described in the "Session estimator" section below.
 
 ## Data sources and what each one can answer
 
@@ -41,8 +41,8 @@ machines never have it, so `rate_limit_snapshots` stays empty there.
   with its own cache-write split and tier check. Top-level usage sums only the `message` passes, and
   its `cache_creation` split covers only the first pass, so pricing from it undercounts cache writes
   on every multi-pass request. Tiering each pass on its own is inferred from the pricing file's
-  "priced per request" wording. An unknown entry type or an unpriced model leaves the transcript
-  unpriced.
+  "priced per request" wording. It is not verified on a multi-pass record. An unknown entry type or
+  an unpriced model leaves the transcript unpriced.
 - Include subagent files under `subagents/`.
 
 Why one record per `requestId`: Claude Code's own `cost-state` token totals match this convention.
@@ -53,6 +53,61 @@ two records), and per-`requestId` cost is 0.91 of `cost-state`. Session 492a3eb3
 convention; cause unknown.
 
 **Ratios:** estimate ÷ `total_cost_usd`. A "band" is 0.85 to 1.15.
+
+## Session estimator
+
+`estimate-session-cost.sh <session_id-or-prefix>` is a cross-check only, never authoritative.
+`sessions.total_cost_usd` stays the source of truth for every aggregate. The script sanity-checks
+the pricing table and the capture pipeline against that figure. It does not replace it.
+
+It reprices each `cost_snapshots` row for the session from the row's `raw_json`. It uses
+`context_window.current_usage` (`input_tokens`, `output_tokens`, `cache_creation_input_tokens`, and
+`cache_read_input_tokens`). That field holds the last API call's usage only. The script prices those
+tokens with `pricing.json`. It chooses the cache-write multiplier per row from that row's
+`prompt_cache.ttl`.
+
+It does not use the `cost_snapshots.input_tokens` and `output_tokens` columns. Those hold
+`context_window.total_input_tokens` and `total_output_tokens`. The status line docs describe these
+as context-window figures, not per-call or cumulative billing totals. See the
+[status line docs](https://code.claude.com/docs/en/statusline). Summing per-call `current_usage`
+across a session's snapshots is valid, because that field never accumulates. It resets to the latest
+call's usage each time. `total_cost_usd` does accumulate.
+
+The script prints the estimate, the actual `total_cost_usd`, and their ratio. It flags the session
+when the ratio falls outside roughly 0.85 to 1.15. A flag means the pricing table, the cache
+multiplier, or a capture assumption may be wrong for that session's model.
+
+Long-context pricing applies per request. A model whose `pricing.json` entry has a `long_context`
+block prices each request at the higher rates when its prompt is over the threshold. The prompt
+counts input, cache reads, and cache writes. As of the current `pricing.json`, that is Haiku 5.5.
+One session's estimate can therefore mix tiers. Each snapshot holds one API pass's usage, so the
+executor passes of a multi-pass request are priced as separate rows, when a status line firing lands
+on them.
+
+Advisor passes never appear in a snapshot, so the estimate leaves them out. The ratio and flag are
+computed without them. The script prints an `advisor:` line beside them instead. That line prices
+the `advisor_message` entries of `usage.iterations[]` in the session's main transcript
+(`transcript_path` in `sessions.raw_json`), using `usage_transcript_advisor_cost` in `lib.sh`.
+Sidechain records are skipped, because a subagent's advisor passes are already in
+`subagent_tasks.estimated_cost_usd`.
+
+The line reads `unavailable` when the session has no transcript path, or the file is gone.
+Transcripts age out under `cleanupPeriodDays`. It reads `incomplete` when a pass cannot be priced.
+The causes are a missing or unpriced model, a pass in a record with no `requestId`, or a
+version-dependent cache-read rate with no version. An incomplete sum shows its count of unpriced
+passes, and never a clean figure. The line is not added to the estimate, because the snapshot
+estimate samples calls and the advisor sum counts every pass. The 0.85 to 1.15 band has not been
+validated for that combination. See "Advisor passes" below.
+
+Cache-read rates are version-aware where a `pricing.json` entry names a repricing release. Sonnet
+5.5 used 0.1x before Claude Code 2.1.296, and 0.05x from that version. Each row uses the `version`
+in its own payload. A row without one falls back to the current rate. `usage_transcript_cost` in
+`lib.sh` differs. It refuses to price such a request rather than choose a side of the boundary. The
+two implementations are duplicated, not shared. Sonnet 5.5 sessions before 2.1.296 still estimate
+below actual. Haiku 5.5 estimates run below `cost-state` where requests cross the 100K-token tier.
+See "Cache-write rate check" below.
+
+Tests: `test/test-estimate-session-cost.sh`.
 
 ## Estimator validation
 
