@@ -145,24 +145,23 @@ overhead, and restricting to one agent avoids write races on shared session file
 Hooks use the V3 array format: each hook is an object with `name`, `trigger`, `matcher` (optional),
 `action` (`type` + `command`), and `timeout` (seconds). The V2 engine also reads this format.
 
-- `agentSpawn` — all agents run `recall-memory.sh` (lists recent engram memory ids and titles for
-  the current project, or the active handoff) and `check-engram-hygiene.sh`, which delegates to
-  `bin/engram-hygiene check`: a time-throttled (6-week default, `ENGRAM_HYGIENE_CADENCE_DAYS`) nudge
-  that fires only when the current project has pending engram conflict relations awaiting review.
-  Hygiene is wired to every agent (not just the KB-using three) because conflict debt accrues in the
-  shared local DB regardless of which agent created the memories — it tracks the `recall-memory.sh`
-  footprint, not the `check-research-kb.sh` one. It is deliberately current-project scoped to stay
-  low-noise; the all-projects view is the on-demand `bin/engram-hygiene status` command. Both are
-  read-only — conflict resolution stays user-approved via `mem_judge`/`mem_compare`, never
-  auto-applied. The `code`, `docs`, and `ansible` agents additionally run `check-research-kb.sh` for
-  KB staleness detection (their agent name must appear in the `kb-staleness.sh` sentinel for the
-  warning to fire). The `code` agent additionally runs `rotate-traces.sh` for trace file cleanup,
-  `suggest-agent-fit.sh code` (a one-time nudge when the generalist lands in a repo with a tuned
-  specialist agent), and `core-analyses-status.sh`, which reports stale or missing core analyses. It
-  is limited to `code` because that is the only agent that loads the `code/` steering that explains
-  the notice. Claude Code runs the same `recall-memory.sh`/`check-engram-hygiene.sh` pair via
-  `SessionStart` (see `etc/claude-code/README.md`) — that pair has parity across both tools. The
-  KB-staleness and trace hooks remain kiro-only; see "What Claude Code Does NOT Have" there for why.
+Per-script behavior and the Claude wiring are in `etc/ai/hooks/README.md`. The notes below cover
+only the Kiro wiring choices.
+
+- `agentSpawn` — all agents run `recall-memory.sh` and `check-engram-hygiene.sh`. Hygiene runs on
+  every agent, not just the KB-using three, because conflict debt accrues in the shared local DB
+  regardless of which agent created the memories. It tracks the `recall-memory.sh` footprint, not
+  the `check-research-kb.sh` one. It is current-project scoped to stay low-noise; the all-projects
+  view is the on-demand `bin/engram-hygiene status` command. Both are read-only: conflict resolution
+  stays user-approved via `mem_judge`/`mem_compare`, never auto-applied. The `code`, `docs`, and
+  `ansible` agents also run `check-research-kb.sh` for KB staleness detection. Their agent name must
+  appear in the `kb-staleness.sh` sentinel for the warning to fire. The `code` agent alone also runs
+  `rotate-traces.sh`, `suggest-agent-fit.sh code`, and `core-analyses-status.sh`.
+  `core-analyses-status.sh` is limited to `code` because that is the only agent that loads the
+  `code/` steering that explains its notice. Claude Code runs the
+  `recall-memory.sh`/`check-engram-hygiene.sh` pair through `SessionStart`, so that pair has parity
+  across both tools. The KB-staleness and trace hooks remain kiro-only; see "What Claude Code Does
+  NOT Have" in `etc/claude-code/README.md` for why.
 - `preToolUse` — every agent has the `block-env-files.sh`, `block-sops-age-files.sh`,
   `block-ssh-private-keys.sh`, and `block-shell-trace-mode.sh` hooks on `matcher: "*"`. The `code`
   agent adds audit hooks for `use_aws`, `@kubernetes`, and `execute_bash`. All agents have
@@ -171,24 +170,11 @@ Hooks use the V3 array format: each hook is an object with `name`, `trigger`, `m
 - `postToolUse` — the `code`, `docs`, and `ansible` agents use this (runs
   `clear-research-kb-stale.sh` after knowledge operations to clear staleness warnings). The `code`
   agent also runs `trace-tool-call.sh` on `matcher: "*"` for session-scoped trace logging.
-- `userPromptSubmit` — every agent runs `correction-capture.sh`, the capture half of the
-  capture-and-promote learning system (see the `capturing-corrections` steering and the
-  `distill-learnings` skill). On each prompt it does two things via stdout (the one hook channel
-  documented to reach the model on both kiro-cli and Claude Code): (1) if the prompt looks like a
-  correction/preference, it nudges the agent to `mem_save` it immediately with `type: preference`
-  and a `topic_key: correction/<area>-<slug>`; (2) if a correction was captured on a prior turn (a
-  session-scoped sentinel under `$TMPDIR/ai-corrections/<session>.pending`), it reminds the user to
-  run the `distill-learnings` skill, then clears the sentinel. The promotion prompt rides
-  `userPromptSubmit` rather than a `stop` hook on purpose: the `stop` event's exit-0 stdout is not
-  added to the model's context on either tool, so a stop-based reminder would silently vanish. The
-  session key is read from the payload's `session_id` first (Claude Code provides it), then
-  `KIRO_SESSION_ID`, then a `date+PID` fallback — matching `trace-tool-call.sh` so parallel sessions
-  don't collide on a shared sentinel. The kiro-cli `userPromptSubmit` payload has only
-  `hook_event_name`, `cwd`, and `prompt` (no `session_id`, verified by capturing a real payload), so
-  on kiro the key always comes from the exported `KIRO_SESSION_ID`; Claude Code supplies
-  `session_id` in the payload — these are per-tool paths, not degradation. The hook never writes to
-  memory itself (the agent's `mem_save` still passes through `block-memory-secrets.sh`) and never
-  promotes anything (promotion is the user-approved `distill-learnings` skill).
+- `userPromptSubmit` — every agent runs `correction-capture.sh` (see the `capturing-corrections`
+  steering and the `distill-learnings` skill). The kiro-cli payload has only `hook_event_name`,
+  `cwd`, and `prompt`, with no `session_id` (verified by capturing a real payload). On kiro the
+  session key therefore always comes from the exported `KIRO_SESSION_ID`. That is a per-tool path,
+  not degradation. The script's behavior and session-key order are in `etc/ai/hooks/README.md`.
 
 ### MCP Server Conventions
 

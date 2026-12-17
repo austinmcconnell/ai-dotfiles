@@ -138,7 +138,7 @@ from inside a subagent (`agent_id` set) are skipped, since they inherit the suba
 | `suggest-agent-fit.sh`          | Prints a one-time relaunch suggestion when the generalist session starts in a repo with `ansible.cfg` (`ansible`) or `book.toml` (`docs`).                                                                                                                                                                                                                                                                   | Kiro: `agentSpawn`, `code` agent only, passing `code`. Claude: `SessionStart`, `startup`.                      |
 | `core-analyses-status.sh`       | On `main` or `master` in a git repo under `~/projects` (override with `CORE_ANALYSIS_PROJECTS_ROOT`), names the core analyses in `analysis/` that are stale or missing, or notes that none exist. Silent when all are current, on other branches, and elsewhere.                                                                                                                                             | Kiro: `agentSpawn`, `code` agent only. Claude: `SessionStart`, `startup\|resume`.                              |
 | `correction-capture.sh`         | Nudges the agent to `mem_save` a prompt that looks like a correction, and reminds the user to run `distill-learnings` on the next turn. Keeps a session sentinel under `${TMPDIR:-/tmp}/ai-corrections`.                                                                                                                                                                                                     | Kiro: `userPromptSubmit`, all 5 agents. Claude: `UserPromptSubmit`.                                            |
-| `suggest-context-checkpoint.sh` | Prints a compaction warning once per growth phase when the session's input tokens reach `THRESHOLD` (`autoCompactWindow` minus 50K, falling back to 350000), asking the assistant to give the user a tailored `/compact <instructions>` line to send as its own message.                                                                                                                                     | Claude only: `UserPromptSubmit`.                                                                               |
+| `suggest-context-checkpoint.sh` | Prints a compaction warning once per growth phase when the session's input tokens reach `THRESHOLD` (the window from `CLAUDE_CODE_AUTO_COMPACT_WINDOW` or `autoCompactWindow`, minus 50K, falling back to 350000), asking the assistant to give the user a tailored `/compact <instructions>` line to send as its own message.                                                                               | Claude only: `UserPromptSubmit`.                                                                               |
 
 ## Notes
 
@@ -146,6 +146,15 @@ from inside a subagent (`agent_id` set) are skipped, since they inherit the suba
   `${AI_DOTFILES_DIR:-$HOME/.ai-dotfiles}` and exits `0` silently when it is not executable. It
   requires the agent name as its argument (`claude` or `kiro`) and keeps each agent's cadence stamps
   under `~/.<agent>/engram-hygiene`. A missing, extra, or unknown name exits `1` with a message.
+- `correction-capture.sh` writes its output to stdout, the one hook channel documented to reach the
+  model on both kiro-cli and Claude Code. It nudges `mem_save` for a prompt that looks like a
+  correction, and reminds the user to run `distill-learnings` on the next turn after a correction
+  was captured. The reminder rides `userPromptSubmit` rather than a `stop` hook on purpose: a `stop`
+  hook's exit-0 stdout is not added to the model's context on either tool, so a stop-based reminder
+  would silently vanish. The session key comes from the payload's `session_id` first, then
+  `KIRO_SESSION_ID`, then a `date+PID` fallback. That matches `trace-tool-call.sh`, so parallel
+  sessions do not collide on a shared sentinel. The hook never writes to memory and never promotes
+  anything.
 - Kiro-only hooks (`check-research-kb.sh`, `clear-research-kb-stale.sh`, `kb-staleness.sh`,
   `rotate-traces.sh`, `trace-tool-call.sh`) live in `etc/kiro-cli/hooks/` and are described in
   `etc/kiro-cli/README.md`.

@@ -80,52 +80,44 @@ The deny list mirrors protections from kiro-cli and Cursor:
 
 ### Hooks
 
-Seven global hook events configured in `settings.json` (all commands resolve via
-`${AI_DOTFILES_DIR:-$HOME/.ai-dotfiles}` to `etc/ai/hooks/`, the same shared scripts kiro-cli uses).
-The default matters for the Claude desktop app: GUI apps launched from Finder or the Dock do not
-read `.zshenv`, so a bare `$AI_DOTFILES_DIR` expands to nothing there and every hook fails:
+`settings.json` wires the hook events below. The scripts are shared with kiro-cli and live in
+`etc/ai/hooks/`. Each script's behavior and per-tool wiring are documented in
+`etc/ai/hooks/README.md`. Commands resolve via `${AI_DOTFILES_DIR:-$HOME/.ai-dotfiles}`. The default
+matters for the Claude desktop app: GUI apps launched from Finder or the Dock do not read `.zshenv`,
+so a bare `$AI_DOTFILES_DIR` expands to nothing there and every hook fails.
 
-- **`SessionStart`** (`matcher: "startup|resume"`) — runs `recall-memory.sh` (lists recent engram
-  memory ids and titles for the current project, or the active handoff), `check-engram-hygiene.sh`
-  (time-throttled nudge for pending engram conflict relations), and `core-analyses-status.sh`
-  (reports stale or missing core analyses on `main`/`master` for git repos under `~/projects`). This
-  is the Claude analog of kiro's `agentSpawn` — see `etc/kiro-cli/README.md`'s Hook Patterns section
-  for the shared cadence/scoping logic. A fourth hook, matcher `"startup"` only (not `"resume"`),
-  runs `suggest-agent-fit.sh`.
-- **`PreToolUse`** with `matcher: "*"` — runs `block-env-files.sh`, `block-sops-age-files.sh`,
-  `block-ssh-private-keys.sh`, and `block-shell-trace-mode.sh` on every tool call, each blocking
-  access to its class of sensitive file (or, for the trace-mode hook, shell `set -x` output that
-  would print secrets in cleartext) by inspecting tool inputs and exiting `2` if found. A
-  `matcher: "mcp__engram__.*"` hook runs `block-memory-secrets.sh` to stop credentials from being
-  stored in persistent memory (see the MCP-prefix normalization note in `etc/kiro-cli/README.md`'s
-  Security Layers section — the same script handles both tools' naming conventions).
-  `warn-memory-exfil.sh` on the same matcher warns, without blocking, when a save looks like
-  exfiltration. A `matcher: "Bash"` hook runs `block-persona-shell-commands.sh`, which self-scopes
-  via the `agent_type` field in the hook payload (see Personas below).
-- **`PostToolUse`** with `matcher: "Bash"` — runs `audit-shell-commands.sh` asynchronously
-  (`async: true`) to log AWS and kubectl commands to `~/.local/share/ai-audit/command-audit.jsonl`
-  (a single shared log, not split per-tool like kiro's `aws-audit.jsonl`/`kubectl-audit.jsonl`). The
-  trigger timing differs from kiro's `code` agent, which wires the same script on `preToolUse` for
-  `execute_bash` (audited before the command runs); Claude wires it on `PostToolUse` (audited
-  after). Harmless in practice — the script only reads `.tool_input.command`, it doesn't need to act
-  before execution — but worth knowing if this script ever grows a blocking responsibility.
-- **`UserPromptSubmit`** — runs `correction-capture.sh` on every prompt, the capture half of the
-  capture-and-promote learning system (see the `capturing-corrections` steering and the
-  `distill-learnings` skill; full mechanics documented in `etc/kiro-cli/README.md`'s Hook Patterns
-  section, which is cross-tool). A second hook, `suggest-context-checkpoint.sh`, nudges once per
-  growth phase when the session crosses a fixed token count, so there is a visible warning before
-  auto-compaction fires. Claude Code only: kiro has no local token data.
-- **`PreCompact`** and **`PostCompact`** (`matcher: "*"`) — both run `log-compaction-event.sh`,
-  which records each compaction to the local ai-usage store. Purely observational.
-- **`PreSkillShellCommand`** (`matcher: "Bash|PowerShell"`) — runs the same four file and trace-mode
-  guards as `PreToolUse` on the shell commands a skill or command injects (`` !`cmd` `` or a
-  ```` ```! ```` block). Those commands skip `PreToolUse`. Permission deny rules still apply, but
-  they name only a few readers such as `cat`, so without this a skill could dump a dot-env file into
-  context with `xxd` or `base64`. A blocked command leaves the skill loaded and shows
-  `[not run: blocked by hook: <reason>]` in place of its output. Requires Claude Code 2.1.332 or
-  later; an older client warns about an unknown hook event at startup.
-- Claude has no MCP `aws`/`kubernetes` tools to audit, so there's no equivalent to kiro's
-  `use_aws`/`@kubernetes` matchers.
+- **`SessionStart`** (`startup|resume`): `recall-memory.sh`, `check-engram-hygiene.sh`, and
+  `core-analyses-status.sh`. `suggest-agent-fit.sh` runs on `startup` only.
+- **`PreToolUse`** (`*`): `block-env-files.sh`, `block-sops-age-files.sh`,
+  `block-ssh-private-keys.sh`, and `block-shell-trace-mode.sh`.
+- **`PreToolUse`** (`mcp__engram__.*`): `block-memory-secrets.sh` and `warn-memory-exfil.sh`. Kiro
+  matches the same engram tools as `@engram/*`. The name normalization is in the Security Layers
+  section of `etc/kiro-cli/README.md`.
+- **`PreToolUse`** (`Bash`): `block-persona-shell-commands.sh`, which self-scopes via the
+  `agent_type` field in the hook payload (see Personas below).
+- **`PreToolUse`** (`Agent`): `ask-opus-subagents.sh`.
+- **`PostToolUse`** (`Bash`, `async: true`): `audit-shell-commands.sh`.
+- **`UserPromptSubmit`**: `correction-capture.sh` and `suggest-context-checkpoint.sh`.
+- **`PreCompact`** and **`PostCompact`** (`*`): `log-compaction-event.sh`.
+- **`PreSkillShellCommand`** (`Bash|PowerShell`): the four file and trace-mode guards from
+  `PreToolUse`.
+
+Claude-specific behavior:
+
+- **Audit timing and log.** Kiro's `code` agent wires `audit-shell-commands.sh` on `preToolUse`, so
+  it audits before the command runs. Claude wires it on `PostToolUse`, after the command. Claude
+  also writes one shared log, `command-audit.jsonl`, where kiro splits aws and kubectl commands into
+  `aws-audit.jsonl` and `kubectl-audit.jsonl`. The script only reads `.tool_input.command`, so this
+  is harmless today. It would matter if the script ever gained a blocking role.
+- **Skill-injected commands.** Commands a skill injects (`` !`cmd` `` or a ```` ```! ```` block)
+  skip `PreToolUse`, so `PreSkillShellCommand` runs the file and trace-mode guards on them.
+  Permission deny rules still apply, but they name only a few readers such as `cat`. Without this
+  hook, a skill could dump a dot-env file into context with `xxd` or `base64`. A blocked command
+  leaves the skill loaded and shows `[not run: blocked by hook: <reason>]` in place of its output.
+  This requires Claude Code 2.1.332 or later. An older client warns about an unknown hook event at
+  startup.
+- **No cloud-tool matchers.** Claude has no MCP `aws` or `kubernetes` tools, so there is no
+  equivalent to kiro's `use_aws` and `@kubernetes` audit matchers.
 
 ### Cost Controls
 
