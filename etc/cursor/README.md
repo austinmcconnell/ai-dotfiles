@@ -2,7 +2,9 @@
 
 CLI permissions and MCP server configuration for Cursor. The CLI config is symlinked to
 `~/.cursor/cli-config.json` by `install/cursor.sh`. Steering rules (`.mdc` files) are generated
-separately by `install/ai-tools.sh`.
+separately by `install/ai-tools.sh`. Cursor is commented out of `ENABLED_AGENTS`
+(`install/enabled-agents.sh`), so neither install step runs until it is re-enabled. The files here
+are the configuration to use once it is.
 
 ## Philosophy
 
@@ -48,8 +50,8 @@ Configured in `mcp.json` with stdio transport:
 
 ### Steering Rules (.mdc files)
 
-Not stored in this directory. `install/ai-tools.sh` generates `.mdc` files in `~/.cursor/rules/`
-from shared steering sources. The `.mdc` format supports:
+Not stored in this directory. When Cursor is enabled, `install/ai-tools.sh` generates `.mdc` files
+in `~/.cursor/rules/` from shared steering sources. The `.mdc` format supports:
 
 - **`alwaysApply: true`** — injected into every conversation
 - **`globs`** — auto-attached when matching files are referenced
@@ -70,8 +72,8 @@ and [agent security documentation](https://docs.cursor.com/en/account/agent-secu
 - **Env var interpolation for secrets** — `${env:ATLASSIAN_SITE_NAME}` syntax
 - **Read allows with deny exceptions** — all reads pre-approved; deny rules block `.env`, `.key`,
   `.pem`, credentials
-- **Write allows scoped to project dirs** — `~/projects/`, `~/repositories/`, `~/.dotfiles/`
-  pre-approved; system paths denied
+- **Write allows scoped to project dirs** — `~/projects/`, `~/repositories/`, `~/.dotfiles/`,
+  `~/.ai-dotfiles/` pre-approved; system paths denied
 
 ### What Cursor Does NOT Have (vs Kiro CLI)
 

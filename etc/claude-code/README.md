@@ -98,9 +98,10 @@ read `.zshenv`, so a bare `$AI_DOTFILES_DIR` expands to nothing there and every 
   would print secrets in cleartext) by inspecting tool inputs and exiting `2` if found. A
   `matcher: "mcp__engram__.*"` hook runs `block-memory-secrets.sh` to stop credentials from being
   stored in persistent memory (see the MCP-prefix normalization note in `etc/kiro-cli/README.md`'s
-  Security Layers section — the same script handles both tools' naming conventions). A
-  `matcher: "Bash"` hook runs `block-persona-shell-commands.sh`, which self-scopes via the
-  `agent_type` field in the hook payload (see Personas below).
+  Security Layers section — the same script handles both tools' naming conventions).
+  `warn-memory-exfil.sh` on the same matcher warns, without blocking, when a save looks like
+  exfiltration. A `matcher: "Bash"` hook runs `block-persona-shell-commands.sh`, which self-scopes
+  via the `agent_type` field in the hook payload (see Personas below).
 - **`PostToolUse`** with `matcher: "Bash"` — runs `audit-shell-commands.sh` asynchronously
   (`async: true`) to log AWS and kubectl commands to `~/.local/share/ai-audit/command-audit.jsonl`
   (a single shared log, not split per-tool like kiro's `aws-audit.jsonl`/`kubectl-audit.jsonl`). The
@@ -421,7 +422,8 @@ meta-documentation about its own plumbing every session for no coding-task benef
 
 - **What's allowed without prompting**: Check `permissions.allow` array in `settings.json`
 - **What's blocked entirely**: Check `permissions.deny` array in `settings.json`
-- **Hook scripts**: `etc/ai/hooks/block-env-files.sh` and `etc/ai/hooks/audit-shell-commands.sh`
+- **Hook scripts**: the shared hooks are described in `etc/ai/hooks/README.md`; the Claude wiring is
+  in `settings.json` (`hooks` block)
 - **Steering content**: Check `~/.claude/rules/`; source files in `etc/ai/steering/`
 - **MCP servers**: Configured in `~/.claude.json` (bootstrapped by `install/claude-code.sh`)
 - **Skills**: Symlinked per skill from `etc/ai/skills/<category>/` into the flat `~/.claude/skills/`

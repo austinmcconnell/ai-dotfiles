@@ -58,8 +58,9 @@ Always-on principles that guide AI behavior. Organized by domain:
 - `code/` — python, shell, git, testing conventions
 - `github/` — PR, issue, code review, actions conventions
 - `security/` — env file protection, best practices
-- `shared/` — skill-loading triggers common to every agent
-- `documentation/` — writing style, formatting, mdbook
+- `shared/` — rules common to every agent: skill-loading triggers, guardrails, model gates, writing
+  style
+- `documentation/` — content ownership, formatting, link and mdBook conventions
 - `scrum/` — JIRA operations, sprint conventions
 - `datadog/` — observability and UST conventions
 - `ansible/` — Proxmox automation conventions

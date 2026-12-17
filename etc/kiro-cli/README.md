@@ -168,9 +168,9 @@ Hooks use the V3 array format: each hook is an object with `name`, `trigger`, `m
   agent adds audit hooks for `use_aws`, `@kubernetes`, and `execute_bash`. All agents have
   `block-memory-secrets.sh` on `matcher: "@engram/*"` (see Security Layers above for the
   matcher/normalization detail).
-- `postToolUse` — the `code` and `docs` agents use this (runs `clear-research-kb-stale.sh` after
-  knowledge operations to clear staleness warnings). The `code` agent also runs `trace-tool-call.sh`
-  on `matcher: "*"` for session-scoped trace logging.
+- `postToolUse` — the `code`, `docs`, and `ansible` agents use this (runs
+  `clear-research-kb-stale.sh` after knowledge operations to clear staleness warnings). The `code`
+  agent also runs `trace-tool-call.sh` on `matcher: "*"` for session-scoped trace logging.
 - `userPromptSubmit` — every agent runs `correction-capture.sh`, the capture half of the
   capture-and-promote learning system (see the `capturing-corrections` steering and the
   `distill-learnings` skill). On each prompt it does two things via stdout (the one hook channel
@@ -246,7 +246,7 @@ any agent that needs it.
 
 Resource scoping per agent:
 
-- **code** — all steering domains (`code/`, `github/`, `kiro/`, `security/`, `shared/`),
+- **code** — steering domains `code/`, `github/`, `kiro/`, `security/`, and `shared/`,
   development/operations/research/kiro/shared skill categories plus host-local `extra/`, multiple
   knowledge bases (research, project code, analysis docs)
 - **docs** — `documentation/`, `kiro/`, `shared/` steering and `env-file-protection.md`;
@@ -302,7 +302,8 @@ performing write operations without oversight.
 1. Create `etc/kiro-cli/cli-agents/<name>.json` and `<name>-prompt.md`
 1. Start from an existing agent config — copy the closest match
 1. Set `tools: ["*"]` and define a restrictive `allowedTools` list
-1. Add `block-env-files.sh` as a `preToolUse` hook with `matcher: "*"`
+1. Add the blocking `preToolUse` hooks with `matcher: "*"` (`block-env-files.sh` and the others in
+   the table in `etc/ai/hooks/README.md`), plus `block-memory-secrets.sh` on `@engram/*`
 1. Add `.env` deny patterns to `shell.deniedCommands`, `grep.deniedPaths`, and `glob.deniedPaths`
 1. Set `includeMcpJson: true`
 1. Scope `resources` to only the steering domains and skills the agent needs
