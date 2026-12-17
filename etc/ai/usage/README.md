@@ -36,23 +36,28 @@ Maintenance commands, all run from this directory:
 | `./resolve-compaction-boundaries.sh [--apply] [id]` | Fills exact compaction token counts. Dry run by default.           |
 | `./estimate-session-cost.sh <session_id-or-prefix>` | Cross-checks one session's cost against its snapshots.             |
 
-## Scripts and tests
+## Files and tests
 
 Test paths are relative to this directory. Each test runs as a pre-commit hook when its inputs
 change.
 
-| Script                             | Purpose                                                                 | Test                                 |
-| ---------------------------------- | ----------------------------------------------------------------------- | ------------------------------------ |
-| `claude-statusline.sh`             | Main-session status line. Upserts `sessions`, appends `cost_snapshots`. | `test/test-statusline.sh`            |
-| `claude-subagent-statusline.sh`    | Upserts `subagent_tasks`. Prints nothing.                               | `test/test-subagent-cost.sh`         |
-| `backfill-subagent-cost.sh`        | Reprices subagent rows.                                                 | `test/test-subagent-cost.sh`         |
-| `resolve-compaction-boundaries.sh` | Fills exact compaction columns from transcripts.                        | `test/test-resolve-compaction.sh`    |
-| `estimate-session-cost.sh`         | Session cost cross-check.                                               | `test/test-estimate-session-cost.sh` |
-| `report.sh`                        | Builds the `--html` report.                                             | `test/test-ai-usage.sh`              |
-| `lib.sh`                           | Shared functions: database access, migrations, pricing, pace.           | Covered by the tests above           |
-| `pricing.json`                     | Model rates in USD per million tokens.                                  | `test/test-subagent-cost.sh`         |
-| `../hooks/log-compaction-event.sh` | Hook for `PreCompact` and `PostCompact`.                                | `test/test-compaction-hook.sh`       |
-| `test/test-migrations.sh`          | Checks that new and migrated databases match.                           | Itself                               |
+| File                                     | Purpose                                                                 | Test                                 |
+| ---------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------ |
+| `claude-statusline.sh`                   | Main-session status line. Upserts `sessions`, appends `cost_snapshots`. | `test/test-statusline.sh`            |
+| `claude-subagent-statusline.sh`          | Upserts `subagent_tasks`. Prints nothing.                               | `test/test-subagent-cost.sh`         |
+| `backfill-subagent-cost.sh`              | Reprices subagent rows.                                                 | `test/test-subagent-cost.sh`         |
+| `resolve-compaction-boundaries.sh`       | Fills exact compaction columns from transcripts.                        | `test/test-resolve-compaction.sh`    |
+| `estimate-session-cost.sh`               | Session cost cross-check.                                               | `test/test-estimate-session-cost.sh` |
+| `lib.sh`                                 | Shared functions: database access, migrations, pricing, pace.           | Covered by the tests above           |
+| `schema.sql`                             | Schema for a new database. Migrated databases must match it.            | `test/test-migrations.sh`            |
+| `migrations/`                            | Numbered upgrades for existing databases, by `PRAGMA user_version`.     | `test/test-migrations.sh`            |
+| `report.sh`                              | Builds the `--html` report.                                             | `test/test-ai-usage.sh`              |
+| `report.jq`                              | jq program that shapes the `--html` report data.                        | `test/test-ai-usage.sh`              |
+| `report.html.tmpl`                       | HTML template for the `--html` report.                                  | `test/test-ai-usage.sh`              |
+| `pricing.json`                           | Model rates in USD per million tokens.                                  | `test/test-subagent-cost.sh`         |
+| `../hooks/log-compaction-event.sh`       | Hook for `PreCompact` and `PostCompact`.                                | `test/test-compaction-hook.sh`       |
+| `../hooks/suggest-context-checkpoint.sh` | Checkpoint nudge before auto-compaction.                                | None                                 |
+| `test/test-migrations.sh`                | Checks that new and migrated databases match.                           | Itself                               |
 
 ## Where to read more
 
