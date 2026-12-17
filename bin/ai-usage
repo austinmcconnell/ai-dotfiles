@@ -6,7 +6,7 @@ set -euo pipefail
 # (~/.local/share/ai-usage/usage.db), populated by Claude Code's statusLine/
 # subagentStatusLine hooks. Read-only: never writes to the DB.
 #
-# Cost-accounting note (see etc/ai/usage/README.md for the full writeup):
+# Cost-accounting note (see etc/ai/usage/reports.md for the full writeup):
 # Claude Code's own `total_cost_usd` already counts subagent/Task-tool
 # spend alongside the top-level loop (confirmed against Anthropic's Agent
 # SDK cost-tracking docs, 2026-09-25 -- code.claude.com/docs/en/agent-sdk/
@@ -77,7 +77,7 @@ run_report() {
     fi
 }
 
-NO_SUBAGENT_TASKS="No subagent tasks recorded yet (known visibility-window gap -- fast-finishing subagents can be missed; see etc/ai/usage/README.md)."
+NO_SUBAGENT_TASKS="No subagent tasks recorded yet (known visibility-window gap -- fast-finishing subagents can be missed; see etc/ai/usage/html-report.md)."
 
 NO_COST_SNAPSHOTS="No cost snapshots recorded yet."
 
@@ -90,7 +90,7 @@ print_attribution_caveat() {
 print_cost_caveat() {
     echo -e "${dim}Note: totals above already include subagent/Task-tool spend (Claude Code folds it"
     echo -e "into total_cost_usd). Any subagent_tasks breakdown is informational only and known-"
-    echo -e "partial (fast-finishing subagents can be missed) -- see etc/ai/usage/README.md."
+    echo -e "partial (fast-finishing subagents can be missed) -- see etc/ai/usage/html-report.md."
     echo -e "Dollars are at API rates; on a claude.ai subscription they are an API-equivalent"
     echo -e "estimate, not money spent.${reset}"
 }
@@ -199,7 +199,7 @@ mode_rate_limits() {
     echo -e "${bold}Current rate-limit usage${reset}"
     # Account-wide, not per-session -- the most recent row across every
     # session is the whole account's current state (see etc/ai/usage/
-    # README.md's rate_limit_snapshots section for why there's no
+    # cost-trajectory.md's rate_limit_snapshots section for why there's no
     # session_id to group by).
     run_report "
         SELECT

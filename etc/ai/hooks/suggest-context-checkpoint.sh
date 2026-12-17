@@ -3,11 +3,11 @@
 # human-visible warning before Claude Code's real auto-compaction fires.
 #
 # UserPromptSubmit hook, Claude Code only: kiro-cli has no local token data
-# at all (see etc/ai/usage/README.md's "Why Kiro CLI isn't wired up"), so
+# at all (see etc/ai/usage/capture.md, "Kiro CLI is not captured"), so
 # wiring this into kiro would be a permanent no-op.
 #
 # THRESHOLD is derived from the configured window: auto-compaction fires about
-# COMPACT_RESERVE tokens below it (see etc/ai/usage/README.md), and the nudge
+# COMPACT_RESERVE tokens below it (see etc/ai/usage/compaction.md), and the nudge
 # fires NUDGE_MARGIN tokens before that. The window comes from
 # CLAUDE_CODE_AUTO_COMPACT_WINDOW, else autoCompactWindow in the user
 # settings.json; with neither readable, FALLBACK_THRESHOLD applies (the 400K

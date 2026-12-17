@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS subagent_tasks (
 
 -- Append-only log of PreCompact/PostCompact hook firings. Neither hook's
 -- payload carries any token data (Claude Code hooks never do — see
--- README.md's "Claude Code integration" section), so snapshot_input_tokens
+-- capture.md), so snapshot_input_tokens
 -- is read from this session's current `sessions.input_tokens` row at the
 -- moment the hook fires: an approximation of the token count right before
 -- (PreCompact) or after (PostCompact) compaction, not an exact figure from

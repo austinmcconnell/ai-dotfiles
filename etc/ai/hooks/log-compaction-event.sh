@@ -5,7 +5,7 @@
 # "PostCompact" hook arrays (matcher "*") -- one script, distinguished by the
 # payload's hook_event_name. Neither event's payload carries any token data
 # (Claude Code hooks never do -- confirmed against the official hooks
-# reference and etc/ai/usage/README.md's "Claude Code integration" section),
+# reference and etc/ai/usage/capture.md),
 # so snapshot_input_tokens is read from the session's last known
 # sessions.input_tokens row instead: an approximation of the token count
 # right before (PreCompact) or shortly after (PostCompact) compaction, not

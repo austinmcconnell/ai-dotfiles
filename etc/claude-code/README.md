@@ -191,7 +191,7 @@ it fetches from Anthropic; the setting keeps it on if that flag is withdrawn. It
   (see Personas). That is accepted: a call is occasional and adds an Opus second opinion to an Opus
   review. Subagent transcript cost prices advisor passes at the advisor's own model. The
   main-session estimator leaves them out of its estimate and reports them on a separate `advisor:`
-  line, priced from the session's transcript (see `etc/ai/usage/README.md`).
+  line, priced from the session's transcript (see `etc/ai/usage/cost-estimation.md`).
 - `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` or `/advisor off` turns it off.
 
 **In-app saves edit the repo:** `~/.claude/settings.json` is a symlink to this tracked file, so any

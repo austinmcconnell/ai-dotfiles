@@ -22,7 +22,7 @@ OUT=""
 BASE=""
 RC=0
 FLAG_LINE="flag:     ratio outside 0.85-1.15 -- estimate and actual disagree, "
-FLAG_LINE+="see etc/ai/usage/README.md"
+FLAG_LINE+="see etc/ai/usage/cost-estimation.md"
 UNPRICED_LINE="warning:  1 of 2 snapshots used a model with no pricing.json entry; "
 UNPRICED_LINE+="estimate is incomplete"
 

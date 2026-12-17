@@ -2,7 +2,7 @@
 # Session-level cost cross-check, not a billing source. Reprices each
 # cost_snapshots firing from its raw per-call usage fields using
 # pricing.json, sums them, and compares the total against the session's
-# actual total_cost_usd (the authoritative figure -- see README.md).
+# actual total_cost_usd (the authoritative figure -- see cost-estimation.md).
 #
 # Per-call fields live only in raw_json: context_window.current_usage.* is
 # the last-API-call-only usage (not the cumulative-looking total_input_tokens/
@@ -163,7 +163,7 @@ else
     printf 'ratio:    %.2f\n' "$RATIO"
 fi
 if [[ "$FLAGGED" == "1" ]]; then
-    printf 'flag:     ratio outside 0.85-1.15 -- estimate and actual disagree, see etc/ai/usage/README.md\n'
+    printf 'flag:     ratio outside 0.85-1.15 -- estimate and actual disagree, see etc/ai/usage/cost-estimation.md\n'
 fi
 printf 'advisor:  %s\n' "$(advisor_summary "$TRANSCRIPT_PATH")"
 if [[ "$UNPRICED" -gt 0 ]]; then
