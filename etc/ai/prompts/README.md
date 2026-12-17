@@ -78,7 +78,7 @@ These prompts work with any AI chat service:
 1. **Be specific** - Create prompts for specific scenarios rather than generic ones
 1. **Include context** - Add instructions about what type of code or information to include
 1. **Use templates** - Include placeholders like `[CODE HERE]` or `[DESCRIPTION]` where appropriate
-1. **Version control** - These prompts are tracked in your dotfiles, so you can version and share
+1. **Version control** - These prompts are tracked in git, so you can version and share
    them
 1. **Test prompts** - Try your prompts with different AI services to ensure they produce good
    results
@@ -138,6 +138,17 @@ Level 0 (No Dependencies - Can run anytime):
 ├── refactor-plan            # Create refactoring plans
 ├── run-all-analyses         # Orchestrate all 9 analyses in dependency order
 ├── run-core-analyses        # Orchestrate core 4 analyses (P/A/S/I)
+├── agent-harness-audit      # Map this repo as an agent harness and find gaps
+├── claude-code-analysis     # Research Claude Code releases and evaluate config updates
+├── commit-analysis          # Analyze commit history patterns and quality
+├── component-compatibility-review # Review hardware component compatibility
+├── docs-review              # Review documentation repository structure and quality
+├── kiro-analysis            # Research Kiro CLI releases and evaluate config updates
+├── shared-placement-audit   # Audit skills and steering placement (read-only)
+├── steering-gap-analysis    # Analyze kiro-cli agent steering docs for gaps
+├── steering-vs-skill-review # Evaluate steering doc placement vs skill conversion
+├── summarize-jira-ticket    # Fetch and summarize JIRA tickets
+├── zunit-pre-push-audit     # Audit the zunit pre-push tests in the dotfiles repo
 ├── vim-native-coverage-audit # Audit ~/.dotfiles Vim plugins for stock-Vim coverage
 ├── vim-practice-session     # Interactive vim skills practice
 └── zsh-best-practices        # Compare zsh/Zephyr config against current best practices
@@ -181,6 +192,7 @@ For comprehensive project analysis, run prompts in this order:
 These prompts can be run at any time without prerequisites:
 
 - `branch-analysis` - Analyze current git branch changes
+- `agent-harness-audit` - Map this repo as an agent harness and find gaps
 - `ai-tool-best-practices` - Research best practices for one AI tool and compare against local config
 - `ai-tool-parity-audit` - Audit permission and security parity across the AI tool configs
 - `branch-inventory` - Inventory all local branches with maturity and triage recommendations
@@ -196,12 +208,14 @@ These prompts can be run at any time without prerequisites:
 - `refactor-plan` - Create refactoring strategies
 - `run-all-analyses` - Run all 9 analysis prompts in dependency order (orchestrator)
 - `run-core-analyses` - Run core 4 analyses: project, architecture, schema, integration
+- `shared-placement-audit` - Audit skills and steering placement in `shared/` (read-only)
 - `steering-gap-analysis` - Analyze kiro-cli agent steering docs for gaps
 - `steering-vs-skill-review` - Evaluate steering doc placement vs skill conversion
 - `summarize-jira-ticket` - Fetch and summarize JIRA tickets
 - `vim-native-coverage-audit` - Audit ~/.dotfiles Vim plugins for stock-Vim coverage
 - `vim-practice-session` - Practice vim skills
 - `zsh-best-practices` - Research zsh/Zephyr best practices and compare against local config
+- `zunit-pre-push-audit` - Audit the zunit pre-push tests in the dotfiles repo
 
 ## Example Prompts
 
@@ -244,6 +258,7 @@ These prompts can be run at any time without prerequisites:
 
 ### Configuration and Tooling
 
+- `agent-harness-audit` - Map this repo as an agent harness and find gaps
 - `ai-tool-best-practices` - Research best practices for one AI tool and compare against local config
   (outputs to `analysis/<tool>-best-practices-audit.md`)
 - `ai-tool-parity-audit` - Audit permission and security parity across tools (outputs to
@@ -272,6 +287,7 @@ These prompts can be run at any time without prerequisites:
   the dotfiles repo)
 - `vim-native-coverage-audit` - Audit the ~/.dotfiles Vim plugin list for drop candidates that stock
   Vim now implements natively (run from the dotfiles repo)
+- `zunit-pre-push-audit` - Audit the zunit pre-push tests in the dotfiles repo
 - `zsh-best-practices` - Research zsh/Zephyr best practices and compare against the local zsh config
   (outputs to `analysis/zsh-best-practices-audit.md`)
 
@@ -280,6 +296,6 @@ These prompts can be run at any time without prerequisites:
 - `docs-audit` - Audit markdown docs at repo and subfolder level for reachability, missing docs,
   accuracy, and usefulness (outputs to `analysis/docs-audit.md`)
 
-### Skills Development
+### Vim Practice
 
 - `vim-practice-session` - Interactive vim skills practice with progress tracking
