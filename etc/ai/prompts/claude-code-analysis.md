@@ -41,6 +41,10 @@ Analyze:
    model? Flag any pinned model ID that's been deprecated or superseded, and note any new
    cost-control fields (e.g. a session-total token/cost cap) that didn't exist when this was last
    configured.
+1. **Doc currency** - Read the version-stamped claims ("checked on <version>") and the "What Claude
+   Code Does NOT Have (vs Kiro CLI)" section of `etc/claude-code/README.md`. Check each against the current release
+   and the installed `claude --version`. Flag any claim that a later release has changed, and any
+   listed gap that now ships. Record the version the check covered.
 
 ## Evaluation Criteria
 
@@ -75,6 +79,9 @@ For each actionable item (sections 1-3), include:
 - Why it matters for this setup
 - Link to official Claude Code documentation
 - Code example
+
+Doc currency findings from step 5 go under Recommended Updates. Name the README file and section,
+and record the version the check covered.
 
 **Important:** Only include items in "Recommended Updates" if they require action. Don't list things
 that are already configured correctly.

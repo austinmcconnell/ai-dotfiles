@@ -38,6 +38,11 @@ Analyze:
    `/model` shows as active/non-experimental that are missing a default. Note any new effort levels,
    `thinking` options, or Auto routing/pricing changes that would change the cost-vs-quality
    tradeoff of the current baseline.
+1. **Doc currency** - Read the "Considered and Rejected" section of `etc/kiro-cli/README.md` and check
+   each rejected feature against the current release. Flag any that now ships or has been reversed.
+   Also check the version-stamped claims in that README (last-reviewed dates, version numbers)
+   against the release notes and the installed `kiro-cli --version`. Record the version the check
+   covered.
 
 ## Evaluation Criteria
 
@@ -71,6 +76,9 @@ For each actionable item (sections 1-3), include:
 - Code example
 
 For "Not Recommended" items, just list the feature name and one-line reason why it doesn't fit.
+
+Doc currency findings from step 5 go under Recommended Updates. Name the README file and section,
+and record the version the check covered.
 
 **Important:** Only include items in "Recommended Updates" if they require action. Don't list things
 that are already configured correctly.
