@@ -95,5 +95,5 @@ not confirmed for other models.
 `sessions.input_tokens`. It nudges you when input is 15K tokens short of the trigger. The trigger is
 the configured window minus the 35K reserve above. The window comes from
 `CLAUDE_CODE_AUTO_COMPACT_WINDOW` if set, and otherwise from the top-level `autoCompactWindow` in
-`~/.claude/settings.json`. If neither gives a usable window above 50K tokens, the trigger falls back
-to 350K tokens.
+`$CLAUDE_CONFIG_DIR/settings.json` (default `~/.claude/settings.json`). If neither gives a usable
+window above 50K tokens, the trigger falls back to 350K tokens.

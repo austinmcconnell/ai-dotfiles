@@ -14,7 +14,7 @@ etc/ai/
 ```
 
 `hooks/` and `usage/` are not distributed by `install/ai-tools.sh`: the tool configs call the
-scripts in place through `$AI_DOTFILES_DIR` (see `etc/ai/usage/README.md` for the usage store).
+scripts in place through `$AI_DOTFILES_DIR` (see `etc/ai/usage/data-model.md` for the usage store).
 
 ## How Distribution Works
 

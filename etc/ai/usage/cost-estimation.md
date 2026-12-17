@@ -336,7 +336,8 @@ Runbook (run on the machine that has rate-limit data):
   so no constant correction fits.
 - `total_cost_usd` is the authoritative session total. Whether it fully includes subagent cost is
   not proven: adding subagent transcripts moved the median transcript-to-actual ratio from 0.78 to
-  0.83 across 21 sessions, which is weak support.
+  0.83 across 21 sessions, which is weak support. The rule that aggregates sum `total_cost_usd`
+  alone is documented in `reports.md`, not measured here.
 - Advisor calls appear as `advisor_message` entries in `usage.iterations[]`, and top-level usage
   excludes their tokens. Subagent transcript pricing includes them. The main-session estimator
   prices them from the main transcript on a separate `advisor:` line, because snapshots cannot show
