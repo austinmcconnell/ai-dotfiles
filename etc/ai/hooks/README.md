@@ -127,7 +127,7 @@ from inside a subagent (`agent_id` set) are skipped, since they inherit the suba
 | Script                    | What it does                                                                                                              | How it is run                                                                                        |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `audit-shell-commands.sh` | Appends `aws` and `kubectl` shell commands to `~/.local/share/ai-audit/command-audit.jsonl`, tagged with `AI_AGENT_NAME`. | Kiro: `preToolUse`, `execute_bash`, `code` agent only. Claude: `PostToolUse`, `Bash`, `async: true`. |
-| `log-compaction-event.sh` | Records a compaction event in the ai-usage SQLite store; sources `../usage/lib.sh`. See `etc/ai/usage/README.md`.         | Claude only: `PreCompact` and `PostCompact`, `*`.                                                    |
+| `log-compaction-event.sh` | Records a compaction event in the ai-usage SQLite store; sources `../usage/lib.sh`. See `etc/ai/usage/compaction.md`.     | Claude only: `PreCompact` and `PostCompact`, `*`.                                                    |
 
 ## Session and prompt hooks
 

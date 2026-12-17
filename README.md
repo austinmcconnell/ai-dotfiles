@@ -66,7 +66,8 @@ The self-update step (`git pull` on launch) only runs for a standalone git clone
 - Reusable prompts and the `ai-prompt` commands:
   [etc/ai/prompts/README.md](./etc/ai/prompts/README.md)
 - Shared hook scripts and where each is wired: [etc/ai/hooks/README.md](./etc/ai/hooks/README.md)
-- Token/cost tracking store and statusline scripts:
+- Token/cost tracking: [reports](./etc/ai/usage/reports.md) and
+  [storage](./etc/ai/usage/data-model.md); the full map is
   [etc/ai/usage/README.md](./etc/ai/usage/README.md)
 - Kiro CLI custom agents, hooks, MCP: [etc/kiro-cli/README.md](./etc/kiro-cli/README.md)
 - Claude Code permissions, hooks, personas: [etc/claude-code/README.md](./etc/claude-code/README.md)
