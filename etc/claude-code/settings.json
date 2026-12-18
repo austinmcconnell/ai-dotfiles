@@ -523,7 +523,6 @@
             "autoCompactWindow": "auto"
         }
     },
-    "skipWebFetchPreflight": true,
     "statusLine": {
         "type": "command",
         "command": "${AI_DOTFILES_DIR:-$HOME/.ai-dotfiles}/etc/ai/usage/claude-statusline.sh"
