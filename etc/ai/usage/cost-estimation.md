@@ -13,7 +13,9 @@ described in the "Session estimator" section below.
   total. `raw_json` holds the last payload, including `prompt_cache`.
 - **`usage.db` `subagent_tasks`**: one row per subagent task. `estimated_cost_usd` is priced from
   each subagent's own transcript, one record per `requestId`. It is NULL when the transcript is
-  missing or cannot be fully priced.
+  missing or cannot be fully priced. From 2026-12-18 18:08 UTC the reports price launches from the
+  OTel tables instead; see
+  [reports.md](./reports.md#subagent-launches-two-sources-split-at-the-boundary).
 - **`usage.db` `compaction_events`**: PreCompact and PostCompact hook events. Token fields are
   sparse.
 - **Transcripts** (`~/.claude/projects/<project>/<session>.jsonl`, plus `subagents/` files): one

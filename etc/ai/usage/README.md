@@ -7,8 +7,8 @@ Code is wired up today.
 ## Rules to keep in mind
 
 - **Sum `sessions.total_cost_usd` alone.** Claude Code's figure already includes subagent spend.
-  Adding `subagent_tasks.estimated_cost_usd` counts that spend twice. See
-  [reports.md](./reports.md).
+  Adding a subagent launch cost, from `subagent_tasks` or the OTel tables, counts that spend twice.
+  See [reports.md](./reports.md).
 - **Subscription dollars are an estimate, not spend.** On a claude.ai subscription, the dollar
   figures are API-equivalent. The plan's real limit shows as the 5-hour and 7-day percentages. See
   [data-model.md](./data-model.md).

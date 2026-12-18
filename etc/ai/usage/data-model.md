@@ -17,6 +17,9 @@ changes over time.
   `subagentStatusLine` report cumulative totals on every firing, not per-turn deltas. Each row is a
   snapshot that the next firing overwrites. Rows are keyed by identity: `(tool, session_id)` for
   sessions, and `(tool, parent_session_id, task_id)` for subagents.
+- **`otel_api_requests` and `otel_subagent_completed` are upserted from the OTel log.** They are
+  keyed by `request_id` and by `(session_id, agent_id)`. `otel-ingest.sh` is the only writer. See
+  [capture.md](./capture.md).
 - **`cost_snapshots` and `rate_limit_snapshots` are append-only.** `compaction_events` rows are
   appended, and the resolver later fills their `real_*` columns. An upsert would overwrite the
   history they exist to keep. See [cost-trajectory.md](./cost-trajectory.md) and

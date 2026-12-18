@@ -141,11 +141,13 @@ their cost in those days, with the model and project that carried most of it. A 
 project shows as such, not as Other. A session shows the first 8 characters of its id, with the full
 id as a hover title.
 
-Subagent cost appears by agent type, from the launches in `subagent_tasks` started in those days.
-Each type shows its launch count, how many launches are unpriced, and the sum of its priced
-estimates. The 10 costliest types are listed, and the rest share Other. The section is marked
-partial, since fast-finishing subagents can be missed. No figure in it is added to a total. Each
-estimate is already inside its session's cost.
+Subagent cost appears by agent type, from the launches started in those days. Launches before the
+boundary come from `subagent_tasks`, and later ones from the OTel tables (see
+[reports.md](./reports.md#subagent-launches-two-sources-split-at-the-boundary)). A note in the
+section says which source priced its figures. Each type shows its launch count, how many launches
+are unpriced, and the sum of its priced estimates. The 10 costliest types are listed, and the rest
+share Other. The section is marked partial, since fast-finishing subagents can be missed. No figure
+in it is added to a total. Each estimate is already inside its session's cost.
 
 Each agent type's bar is stacked by model family, the same way, from its priced launches. The Model
 mix column and legend work as they do for projects. The Other row's mix sums the types it folds in.
