@@ -32,6 +32,10 @@ machines never have it, so `rate_limit_snapshots` stays empty there.
 **Transcript pricing:** group assistant records by `requestId`, keep the last record that has
 `message.usage`, and price each request with `pricing.json` rules:
 
+- `inference_geo: "us"` multiplies the whole request by `us_inference_geo_multiplier` (1.1). A pass
+  takes its own `inference_geo`, or else the request's top-level value. Anthropic prices US-only
+  inference at 1.1x on every token category for Claude 4.6 and later (its data residency pricing).
+  `global`, `not_available`, and a missing value price at the standard rate.
 - Cache writes split into 5m and 1h using `cache_creation.ephemeral_*` (fall back to
   `cache_creation_input_tokens` as 5m when the breakdown is absent).
 - Cache reads at `cache_read_multiplier`; for Sonnet 5.5, use the pre-version multiplier when the

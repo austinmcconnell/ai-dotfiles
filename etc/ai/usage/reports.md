@@ -34,11 +34,10 @@ The subagent reports read each launch from one of two sources, chosen by its sta
 A launch that starts before the boundary and finishes after it counts once, from `subagent_tasks`.
 The HTML section's basis note names the boundary date.
 
-The two sources differ by a fixed factor. Each reported cost is 1.10 times its token cost at the
-rates in `pricing.json`, with cache writes at the rate for their cache duration. Anthropic's data
-residency pricing applies a 1.1x multiplier to US-only inference (`inference_geo: "us"`) on Claude
-4.6 and later models, and the transcripts record that setting for these calls. The transcript
-estimate does not apply the multiplier.
+Both sources apply Anthropic's data residency multiplier. US-only inference (`inference_geo: "us"`)
+costs 1.1x on Claude 4.6 and later models, and both the reported cost and the transcript estimate
+include it. Rows stored before the transcript path applied it stay low until
+`backfill-subagent-cost.sh --apply` reprices them.
 
 ## Aggregates sum `sessions.total_cost_usd` alone
 

@@ -78,6 +78,14 @@ write_iteration_fixtures() {
         >"$dir/iter-split-first-pass.jsonl"
     iter_request I7 claude-sonnet-5 2.1.300 '{"input_tokens":1000,"output_tokens":500}' '[]' \
         >"$dir/iter-empty-array.jsonl"
+    iter_request I9 claude-sonnet-5 2.1.300 \
+        '{"input_tokens":1000,"output_tokens":500,"inference_geo":"us"}' \
+        '[{"type":"message","input_tokens":1000,"output_tokens":500}]' \
+        >"$dir/iter-geo-us.jsonl"
+    iter_request I10 claude-sonnet-5 2.1.300 '{"input_tokens":1,"inference_geo":"us"}' \
+        '[{"type":"message","input_tokens":1},
+            {"type":"advisor_message","model":"claude-opus-5-5",
+                "input_tokens":1000,"output_tokens":500}]' >"$dir/iter-advisor-geo-us.jsonl"
     jq -cn '{type: "assistant", requestId: "I8", version: "2.1.300",
         message: {model: "claude-sonnet-5",
             usage: {input_tokens: 1000, output_tokens: 500, iterations: {}}}}' \
@@ -134,6 +142,17 @@ write_fixtures() {
         >"$dir/sonnet-boundary-version.jsonl"
     request H2 claude-haiku-5-5 2.1.300 '{"input_tokens":100000}' >"$dir/haiku-at-limit.jsonl"
     request H3 claude-haiku-5-5 2.1.300 '{"input_tokens":100001}' >"$dir/haiku-over-limit.jsonl"
+    request G1 claude-haiku-5-5 2.1.300 \
+        '{"input_tokens":1000,"output_tokens":500,"inference_geo":"us"}' >"$dir/geo-us-haiku.jsonl"
+    request G2 claude-haiku-5-5 2.1.300 \
+        '{"input_tokens":1000,"output_tokens":500,"inference_geo":"global"}' \
+        >"$dir/geo-global-haiku.jsonl"
+    request G3 claude-sonnet-5 2.1.300 \
+        '{"input_tokens":1000,"output_tokens":500,"inference_geo":"not_available"}' \
+        >"$dir/geo-unavailable-sonnet.jsonl"
+    request G4 claude-sonnet-5 2.1.300 \
+        '{"cache_creation_input_tokens":1000,"cache_creation":{"ephemeral_1h_input_tokens":1000},
+            "inference_geo":"us"}' >"$dir/geo-us-write.jsonl"
     : >"$dir/empty.jsonl"
 }
 
@@ -184,6 +203,29 @@ test_pricing() {
         "$(usage_subagent_transcript_path /x/proj/sess.jsonl t1)"
     check "subagent path without parent prints nothing" "" \
         "$(usage_subagent_transcript_path "" t1)"
+}
+
+# US-only inference (inference_geo "us") costs 1.1x on every token category; other values price
+# at the standard rate.
+test_us_inference_geo() {
+    local dir="$WORK/fixtures"
+    # (1000 * 0.1 + 500 * 0.5) / 1e6 = 0.00035, times 1.1
+    check "haiku with inference_geo us costs 1.1x" 0.0003850000 \
+        "$(usage_transcript_cost "$dir/geo-us-haiku.jsonl")"
+    check "haiku with inference_geo global stays standard" 0.0003500000 \
+        "$(usage_transcript_cost "$dir/geo-global-haiku.jsonl")"
+    check "inference_geo not_available stays standard" 0.0070000000 \
+        "$(usage_transcript_cost "$dir/geo-unavailable-sonnet.jsonl")"
+    # 1000 write tokens * $2.0/Mtok * 2.0 (1h) / 1e6 = 0.004, times 1.1
+    check "1h cache write with inference_geo us costs 1.1x" 0.0044000000 \
+        "$(usage_transcript_cost "$dir/geo-us-write.jsonl")"
+    # Top-level inference_geo applies to a message pass with no field of its own: 0.007 * 1.1
+    check "iteration pass inherits top-level inference_geo us" 0.0077000000 \
+        "$(usage_transcript_cost "$dir/iter-geo-us.jsonl")"
+    # Advisor pass at opus-5-5: (1000 * 4.0 + 500 * 20.0) / 1e6 = 0.014, times 1.1
+    check "advisor pass inherits top-level inference_geo us" 0.0154000000 \
+        "$(usage_transcript_advisor_cost "$dir/iter-advisor-geo-us.jsonl" |
+            awk -F'\t' '{printf "%.10f", $2}')"
 }
 
 test_iterations() {
@@ -423,6 +465,7 @@ write_fixtures
 write_iteration_fixtures
 test_pricing
 test_iterations
+test_us_inference_geo
 test_writer
 test_writer_name
 test_maintenance_scripts_wait_for_lock

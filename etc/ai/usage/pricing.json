@@ -3,6 +3,7 @@
     "cache_write_multiplier_5m": 1.25,
     "cache_write_multiplier_1h": 2.0,
     "cache_read_multiplier": 0.1,
+    "us_inference_geo_multiplier": 1.1,
     "models": {
         "claude-opus-5-5": {
             "input_per_mtok": 4.0,

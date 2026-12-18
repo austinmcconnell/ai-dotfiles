@@ -230,7 +230,9 @@ def rates($m; $prompt):
     then [$m.long_context.input_per_mtok, $m.long_context.output_per_mtok]
     else [$m.input_per_mtok, $m.output_per_mtok]
     end;
-def usage_usd($u; $name; $version):
+def geo_multiplier($geo):
+    if $geo == "us" then $pricing[0].us_inference_geo_multiplier else 1 end;
+def usage_usd($u; $name; $version; $geo):
     (if $name == null then error("missing model") else $pricing[0].models[$name] end) as $m
     | if $m == null then error("unpriced model") else . end
     | ($u.input_tokens // 0) as $in
@@ -243,23 +245,26 @@ def usage_usd($u; $name; $version):
         else [$split.ephemeral_5m_input_tokens // 0, $split.ephemeral_1h_input_tokens // 0]
         end) as $writes
     | rates($m; $in + $read + $writes[0] + $writes[1]) as $rate
-    | (($in * $rate[0]) + ($out * $rate[1])
+    | ((($in * $rate[0]) + ($out * $rate[1])
         + ($writes[0] * $rate[0] * $pricing[0].cache_write_multiplier_5m)
         + ($writes[1] * $rate[0] * $pricing[0].cache_write_multiplier_1h)
         + (if $read == 0 then 0
             else $read * $rate[0] * read_multiplier($m; $version)
-            end)) / 1000000;
+            end)) / 1000000) * geo_multiplier($geo);
 def request_usd($r):
     ($r.message.model // $r.requestedModel) as $name
     | $r.message.usage as $u
+    | ($u.inference_geo) as $geo
     | if ($u.iterations | type) == "array" and ($u.iterations | length) > 0
         then [$u.iterations[]
-            | if .type == "message" then usage_usd(.; (.model // $name); $r.version)
-                elif .type == "advisor_message" then usage_usd(.; .model; $r.version)
+            | if .type == "message"
+                then usage_usd(.; (.model // $name); $r.version; (.inference_geo // $geo))
+                elif .type == "advisor_message"
+                then usage_usd(.; .model; $r.version; (.inference_geo // $geo))
                 else error("unknown iteration type")
                 end]
             | add
-        else usage_usd($u; $name; $r.version)
+        else usage_usd($u; $name; $r.version; $geo)
         end;
 '
 
@@ -309,7 +314,8 @@ def advisor_entries($r):
 | [$records[] | select((.requestId // "") != "")] | group_by(.requestId) | map(last) as $requests
 | [$records[] | select((.requestId // "") == "") | advisor_entries(.)[]] | length as $orphans
 | [$requests[] | . as $r | advisor_entries($r)[]
-    | try usage_usd(.; .model; $r.version) catch null] as $prices
+    | try usage_usd(.; .model; $r.version; (.inference_geo // $r.message.usage.inference_geo))
+        catch null] as $prices
 | [($prices | length) + $orphans,
     ([$prices[] | select(. != null)] | add // 0),
     ([$prices[] | select(. == null)] | length) + $orphans]
