@@ -48,6 +48,10 @@ check "collector runs the installed binary" "$HOME/.local/bin/otelcol-contrib" \
 check "collector reads the repo config" "$REPO/etc/otel/collector.yaml" \
     "$(plist_value "$COLLECTOR_PLIST" "p['ProgramArguments'][2]")"
 check "collector is kept alive" "True" "$(plist_value "$COLLECTOR_PLIST" "p['KeepAlive']")"
+check "collector config appends to both exports" "2" \
+    "$(grep -c 'append: true' "$REPO/etc/otel/collector.yaml" || true)"
+check "collector plist carries the current config hash" "1" \
+    "$(grep -c "config sha256: $(shasum -a 256 "$REPO/etc/otel/collector.yaml" | awk '{print $1}')" "$COLLECTOR_PLIST" || true)"
 check "collector gets the test HOME in its environment" "$HOME" \
     "$(plist_value "$COLLECTOR_PLIST" "p['EnvironmentVariables']['HOME']")"
 check "ingest runs the repo script" "$REPO/etc/ai/usage/otel-ingest.sh" \

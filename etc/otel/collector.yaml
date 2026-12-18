@@ -23,11 +23,15 @@ processors:
       - key: organization.id
         action: delete
 
+# append: the file exporter truncates on start by default, which would drop records the ingest has
+# not read yet on every collector restart.
 exporters:
   file/logs:
     path: ${env:HOME}/.local/share/ai-usage/otel/logs.jsonl
+    append: true
   file/metrics:
     path: ${env:HOME}/.local/share/ai-usage/otel/metrics.jsonl
+    append: true
 
 service:
   pipelines:

@@ -43,12 +43,19 @@ job_path() {
     printf '/usr/bin:/bin:/usr/sbin:/sbin'
 }
 
+collector_config_sha() {
+    shasum -a 256 "$COLLECTOR_CONFIG" | awk '{print $1}'
+}
+
+# The config hash sits in the plist so editing collector.yaml changes the rendered plist, which
+# makes the installer reload the running collector.
 render_collector_plist() {
     cat <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <!-- config sha256: $(collector_config_sha) -->
     <key>Label</key>
     <string>$COLLECTOR_LABEL</string>
     <key>ProgramArguments</key>
