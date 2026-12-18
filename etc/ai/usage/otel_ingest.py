@@ -16,6 +16,9 @@ import sys
 
 SERVICE_NAME = 'claude-code'
 BUSY_TIMEOUT_SECONDS = 5.0
+# IntegrityError is a record that breaks the schema. OperationalError (locked or failing
+# database) is absent on purpose: it must abort the batch so the offset does not advance.
+MALFORMED_LINE_ERRORS = (ValueError, TypeError, AttributeError, KeyError, sqlite3.IntegrityError)
 
 API_REQUEST_COLUMNS = (
     'request_id',
@@ -186,18 +189,22 @@ def ingest_record(conn, record_attributes, counts):
 
 
 def ingest_line(conn, line, counts):
-    """Ingest every Claude Code record in one collector envelope; returns False if it is not JSON."""
+    """Ingest every Claude Code record in one collector envelope; False if the line is malformed.
+
+    Records written before a malformed value stay written. Their upserts are idempotent, so
+    replaying them cannot duplicate rows.
+    """
     try:
         envelope = json.loads(line)
-    except json.JSONDecodeError:
+        for resource_log in envelope.get('resourceLogs', []):
+            resource = attributes_of(resource_log.get('resource', {}))
+            if resource.get('service.name') != SERVICE_NAME:
+                continue
+            for scope_log in resource_log.get('scopeLogs', []):
+                for record in scope_log.get('logRecords', []):
+                    ingest_record(conn, attributes_of(record), counts)
+    except MALFORMED_LINE_ERRORS:
         return False
-    for resource_log in envelope.get('resourceLogs', []):
-        resource = attributes_of(resource_log.get('resource', {}))
-        if resource.get('service.name') != SERVICE_NAME:
-            continue
-        for scope_log in resource_log.get('scopeLogs', []):
-            for record in scope_log.get('logRecords', []):
-                ingest_record(conn, attributes_of(record), counts)
     return True
 
 

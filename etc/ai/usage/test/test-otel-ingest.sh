@@ -93,6 +93,22 @@ status=0
 ingest >/dev/null 2>&1 || status=$?
 check "a malformed line makes the run exit non-zero" 1 "$status"
 
+{
+    printf '123\n'
+    envelope claude-code api_request "$(attr request_id r5),$(int_attr input_tokens abc)"
+    envelope claude-code api_request "$(attr request_id r6),$(int_attr input_tokens 1)"
+    api_line r4 0.2
+} >>"$LOG"
+status=0
+summary="$(ingest 2>/dev/null)" || status=$?
+check "non-object and bad-value lines make the run exit non-zero" 1 "$status"
+check "a line after bad lines is still ingested" 1 "$(db "SELECT count(*) FROM otel_api_requests WHERE request_id = 'r4';")"
+check "a bad-value line writes no row" 0 "$(db "SELECT count(*) FROM otel_api_requests WHERE request_id = 'r5';")"
+check "a record missing a NOT NULL column writes no row" 0 \
+    "$(db "SELECT count(*) FROM otel_api_requests WHERE request_id = 'r6';")"
+check "the summary counts the malformed lines" \
+    "otel ingest: api_request=1 subagent_completed=0 malformed_lines=3" "$summary"
+
 : >"$LOG"
 api_line r3 0.4 >>"$LOG"
 ingest >/dev/null
