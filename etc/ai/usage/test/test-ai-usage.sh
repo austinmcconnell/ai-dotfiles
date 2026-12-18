@@ -1077,7 +1077,7 @@ USAGE_DB_DIR="$WORK/agentlone" check "html renders an unpriced-only subagent tab
     -- --html --no-open
 check_page "html keeps the model mix header with no priced launch" present \
     "<th scope=\"col\" class=\"text\">Model mix</th><td aria-hidden=\"true\"></td></tr></thead>"
-if agent_section | grep -q 'class="legend"'; then
+if grep -q 'class="legend"' <<<"$(agent_section)"; then
     echo "FAIL  html omits the subagent legend with no priced launch"
     FAILURES=$((FAILURES + 1))
 else
@@ -1098,7 +1098,7 @@ EOF
 chmod +x "$WORK/failing-jq/jq"
 PATH="$WORK/failing-jq:$PATH" check "html names a failed render" 1 "could not render" \
     -- --html --no-open
-if find "$XDG_CACHE_HOME/ai-usage" -type f ! -name report.html | grep -q .; then
+if [[ -n "$(find "$XDG_CACHE_HOME/ai-usage" -type f ! -name report.html)" ]]; then
     echo "FAIL  html removes its temp file after a failed render"
     FAILURES=$((FAILURES + 1))
 else
