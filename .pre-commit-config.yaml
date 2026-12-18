@@ -102,6 +102,12 @@ repos:
         entry: etc/ai/usage/test/test-otel-ingest.sh
         files: ^etc/ai/usage/(lib\.sh|schema\.sql|migrations/.*\.sql|otel-ingest\.sh|otel_ingest\.py|test/test-otel-ingest\.sh)$
         pass_filenames: false
+      - id: usage-otel-launchd-tests
+        name: OTel LaunchAgent tests
+        language: script
+        entry: etc/ai/usage/test/test-otel-launchd.sh
+        files: ^(install/otel-launchd\.sh|etc/otel/collector\.yaml|etc/ai/usage/otel-ingest\.sh|etc/ai/usage/test/test-otel-launchd\.sh)$
+        pass_filenames: false
       - id: usage-estimate-session-cost-tests
         name: Session cost estimator tests
         language: script
