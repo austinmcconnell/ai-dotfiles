@@ -403,9 +403,9 @@ SQL
 # sections show.
 window_launches_sql() {
     cat <<SQL
-SELECT subagent_tasks.* FROM subagent_tasks, clock, cost_clock
-    WHERE started_at >= strftime('%Y-%m-%dT%H:%M:%SZ', shown_from, 'utc')
-        AND started_at <= now_iso
+SELECT l.* FROM ($(subagent_launches_sql)) l, clock, cost_clock
+    WHERE l.started_at >= strftime('%Y-%m-%dT%H:%M:%SZ', shown_from, 'utc')
+        AND l.started_at <= now_iso
 SQL
 }
 
@@ -416,8 +416,8 @@ agent_type_ranks_sql() {
 SELECT agent_type, launches, unpriced, usd,
         row_number() OVER (ORDER BY usd IS NULL, usd DESC, agent_type) AS rank
     FROM (SELECT COALESCE(agent_type, '(unknown)') AS agent_type, COUNT(*) AS launches,
-            COUNT(*) - COUNT(estimated_cost_usd) AS unpriced,
-            sum(estimated_cost_usd) AS usd
+            COUNT(*) - COUNT(cost_usd) AS unpriced,
+            sum(cost_usd) AS usd
         FROM ($(window_launches_sql)) GROUP BY 1)
 SQL
 }
@@ -430,11 +430,11 @@ agent_type_mix_sql() {
 SELECT label, json_group_array(json_array(slot, usd, printf('%.2f', usd))) AS mix
     FROM (SELECT label, slot, sum(usd) AS usd
         FROM (SELECT CASE WHEN r.rank <= $REPORT_TOP_ROWS THEN r.agent_type ELSE 'Other' END
-                AS label, $(model_slot_sql l.model) AS slot, l.estimated_cost_usd AS usd
+                AS label, $(model_slot_sql l.model) AS slot, l.cost_usd AS usd
             FROM ($(window_launches_sql)) l
                 JOIN ($(agent_type_ranks_sql)) r
                     ON r.agent_type = COALESCE(l.agent_type, '(unknown)')
-            WHERE l.estimated_cost_usd IS NOT NULL)
+            WHERE l.cost_usd IS NOT NULL)
         GROUP BY label, slot HAVING sum(usd) > 0 ORDER BY label, slot)
     GROUP BY label
 SQL
@@ -472,7 +472,19 @@ launch_kind_sql() {
         WHEN sum(COALESCE(p.subscription, 0)) = 0 THEN 'api' ELSE 'mixed' END
     FROM ($(window_launches_sql)) l LEFT JOIN cost_sessions p
         ON p.tool = l.tool AND p.session_id = l.parent_session_id
-    WHERE l.estimated_cost_usd IS NOT NULL)
+    WHERE l.cost_usd IS NOT NULL)
+SQL
+}
+
+# Whether the window's priced launches are transcript estimates, Claude Code's reported costs,
+# or both. NULL when none is priced.
+launch_basis_sql() {
+    cat <<SQL
+(SELECT CASE WHEN COUNT(*) = 0 THEN NULL
+        WHEN sum(l.cost_basis = 'reported') = 0 THEN 'estimated'
+        WHEN sum(l.cost_basis = 'estimated') = 0 THEN 'reported' ELSE 'mixed' END
+    FROM ($(window_launches_sql)) l
+    WHERE l.cost_usd IS NOT NULL)
 SQL
 }
 
@@ -508,6 +520,8 @@ json_object(
     'top_sessions', $(sessions_json_sql),
     'agent_types', $(agent_types_json_sql),
     'launch_kind', $(launch_kind_sql),
+    'launch_basis', $(launch_basis_sql),
+    'launch_boundary', '${SUBAGENT_OTEL_BOUNDARY:0:10}',
     'burn', $(burn_json_sql))
 SQL
 }

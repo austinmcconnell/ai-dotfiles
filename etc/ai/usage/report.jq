@@ -319,6 +319,18 @@ def launch_note:
   else ""
   end;
 
+# Which source priced the launches. The boundary date splits estimates from reported costs.
+def basis_note:
+  if .launch_basis == "estimated" then
+    " Launches before \(.launch_boundary) are estimated from transcripts."
+  elif .launch_basis == "reported" then
+    " Launches from \(.launch_boundary) on use Claude Code's reported cost."
+  elif .launch_basis == "mixed" then
+    " Launches before \(.launch_boundary) are estimated from transcripts; later ones use Claude"
+    + " Code's reported cost."
+  else ""
+  end;
+
 def cost_columns($c):
   ($c.days | length) as $n
   | ([$n, 1] | max) as $n
@@ -493,7 +505,7 @@ def agent_types:
   + "<p class=\"meta\">Partial: subagents that finish quickly can be missed. Each type's estimate"
   + " sums its priced launches \(if $month then "this month" else "in the same 31 days" end)."
   + " Every estimate is already inside its session's cost, so these figures are never added to"
-  + " a total." + ($c | launch_note) + "</p>"
+  + " a total." + ($c | launch_note) + ($c | basis_note) + "</p>"
   + (if ($t | length) == 0 then
       "<p>No subagent launch is recorded \(if $month then "yet this month"
         else "for the last 31 days" end).</p>"

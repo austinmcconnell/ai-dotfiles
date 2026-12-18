@@ -218,6 +218,66 @@ else
     FAILURES=$((FAILURES + 1))
 fi
 
+# Launches start before the boundary come from subagent_tasks, and later ones from the OTel
+# tables. "Spanning launch" starts before the boundary and ends after it; it must count once.
+BOUNDARY_DB_DIR="$WORK/boundary"
+BOUNDARY='2026-01-02T12:00:00Z'
+mkdir -p "$BOUNDARY_DB_DIR"
+cp "$USAGE_DB" "$BOUNDARY_DB_DIR/usage.db"
+sqlite3 "$BOUNDARY_DB_DIR/usage.db" "
+    DELETE FROM subagent_tasks;
+    INSERT INTO subagent_tasks (tool, parent_session_id, task_id, name, agent_type, model,
+        estimated_cost_usd, started_at, updated_at)
+    VALUES ('claude-code', 's1', 'w-pre', 'Writer before', 'writer-pre', 'claude-haiku-5-5', 4,
+        '2026-01-01T10:00:00Z', '2026-01-01T10:00:00Z'),
+        ('claude-code', 's1', 'w-span', 'Spanning launch', 'span-once', 'claude-haiku-5-5', 2,
+        '2026-01-02T11:59:30Z', '2026-01-02T11:59:30Z'),
+        ('claude-code', 's1', 'w-post', 'Writer after', 'writer-post', 'claude-haiku-5-5', 7,
+        '2026-01-02T13:00:00Z', '2026-01-02T13:00:00Z');
+    INSERT INTO otel_subagent_completed (session_id, agent_id, agent_type, model, total_tokens,
+        duration_ms, event_ts)
+    VALUES ('s2', 'a-post', 'otel-post', 'claude-haiku-5-5', 900, 60000, '2026-01-02T13:01:00Z'),
+        ('s3', 'a-pre', 'otel-pre', 'claude-haiku-5-5', 900, 60000, '2026-01-02T11:30:00Z'),
+        ('s4', 'a-span', 'otel-span', 'claude-haiku-5-5', 900, 60000, '2026-01-02T12:00:30Z');
+    INSERT INTO otel_api_requests (request_id, session_id, agent_id, agent_name, model,
+        cost_usd, event_ts)
+    VALUES ('r1', 's2', 'a-post', 'otel-post', 'claude-haiku-5-5', 0.25, '2026-01-02T13:00:30Z'),
+        ('r2', 's2', 'a-post', 'otel-post', 'claude-haiku-5-5', 0.5, '2026-01-02T13:00:40Z'),
+        ('r3', 's3', 'a-pre', 'otel-pre', 'claude-haiku-5-5', 9, '2026-01-02T11:30:30Z'),
+        ('r4', 's4', 'a-span', 'otel-span', 'claude-haiku-5-5', 9, '2026-01-02T12:00:40Z');
+"
+boundary_output="$(USAGE_DB_DIR="$BOUNDARY_DB_DIR" SUBAGENT_OTEL_BOUNDARY="$BOUNDARY" \
+    "$AI_USAGE" --subagents 2>&1)"
+
+# Usage: expect_boundary <name> present|absent <substring>, against the boundary report.
+expect_boundary() {
+    local name="$1" mode="$2" text="$3" found=absent
+    [[ "$boundary_output" == *"$text"* ]] && found=present
+    if [[ "$found" == "$mode" ]]; then
+        echo "ok    $name"
+    else
+        printf 'FAIL  %s: [%s] is %s\n%s\n' "$name" "$text" "$found" "$boundary_output"
+        FAILURES=$((FAILURES + 1))
+    fi
+}
+
+expect_boundary "boundary keeps a writer launch before it" present "Writer before"
+expect_boundary "boundary drops a writer launch after it" absent "Writer after"
+expect_boundary "boundary keeps an OTel launch after it" present "otel-post"
+expect_boundary "boundary sums an OTel launch's api_request cost" present "0.75"
+expect_boundary "boundary drops an OTel launch before it" absent "otel-pre"
+expect_boundary "boundary drops an OTel launch that spans it" absent "otel-span"
+expect_boundary "boundary labels writer launches as estimated" present "estimated"
+expect_boundary "boundary labels OTel launches as reported" present "reported"
+span_count="$(grep -c 'Spanning launch' <<<"$boundary_output" || true)"
+if [[ "$span_count" == 1 ]]; then
+    echo "ok    boundary counts a launch that spans it once"
+else
+    printf 'FAIL  boundary counts a launch that spans it once: %s rows\n%s\n' "$span_count" \
+        "$boundary_output"
+    FAILURES=$((FAILURES + 1))
+fi
+
 check "html rejects an unknown option" 1 "unknown option --bogus" -- --html --no-open --bogus
 # Each render first removes the last page, so check_page never reads a stale one.
 rm -f "$REPORT"
@@ -298,6 +358,8 @@ check_page "html leaves out launches outside the window" absent "Old review"
 check_page "html leaves out launches after the clock" absent "(no name)"
 check_page "html marks launches as partial" present "Partial: subagents that finish quickly"
 check_page "html notes API-rate launch estimates" present "Estimates are at API rates."
+check_page "html dates transcript launch estimates" present \
+    "Launches before 2026-12-18 are estimated from transcripts."
 check_page "html heads API-rate launch estimates" present "Estimate at API rates</th>"
 check_page "html titles the cost chart by main-session model" present \
     "What did each day cost, by main-session model?"

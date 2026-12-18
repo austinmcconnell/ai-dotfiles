@@ -168,6 +168,33 @@ CASE
 SQL
 }
 
+# Launches that start before this instant come from subagent_tasks, priced from transcripts.
+# Launches that start at or after it come from the OTel shadow tables, priced by Claude Code.
+# Both sides filter on start time, so a launch that spans the boundary is counted once.
+SUBAGENT_OTEL_BOUNDARY="${SUBAGENT_OTEL_BOUNDARY:-2026-12-18T18:08:00Z}"
+
+# Every subagent launch from both sources, one row per launch, with cost_usd and cost_basis
+# ('estimated' or 'reported'). An OTel row starts at its completion minus its duration.
+subagent_launches_sql() {
+    cat <<SQL
+SELECT tool, parent_session_id, task_id, name, agent_type, model, token_count,
+        estimated_cost_usd AS cost_usd, 'estimated' AS cost_basis, started_at
+    FROM subagent_tasks
+    WHERE started_at < '$SUBAGENT_OTEL_BOUNDARY'
+UNION ALL
+SELECT * FROM (
+    SELECT 'claude-code' AS tool, c.session_id AS parent_session_id, c.agent_id AS task_id,
+        NULL AS name, c.agent_type, c.model, c.total_tokens AS token_count,
+        (SELECT SUM(r.cost_usd) FROM otel_api_requests r
+            WHERE r.session_id = c.session_id AND r.agent_id = c.agent_id) AS cost_usd,
+        'reported' AS cost_basis,
+        strftime('%Y-%m-%dT%H:%M:%SZ',
+            julianday(c.event_ts) - COALESCE(c.duration_ms, 0) / 86400000.0) AS started_at
+    FROM otel_subagent_completed c)
+    WHERE started_at >= '$SUBAGENT_OTEL_BOUNDARY'
+SQL
+}
+
 # One unit-separator-joined row per subagent task in a subagentStatusLine payload,
 # in the column order the read loop in claude-subagent-statusline.sh expects. The name is the
 # launch description, which is fixed, not `.label`, which tracks the live activity. Newlines and
